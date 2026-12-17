@@ -103,3 +103,28 @@ test('choosing a routine on a future day plans it', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Pull day' }).click()
   await expect(page.locator('.daycard').getByText('Pull day')).toBeVisible()
 })
+
+test('finish a workout: day card shows muscles, and the logged set can be edited', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByPlaceholder(/search/i).fill('bench press')
+  await page.locator('.sheet .list button', { hasText: /bench press/i, hasNotText: /create/i }).first().click()
+  await page.getByRole('button', { name: 'Done', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('img', { name: /Muscles worked: .*chest/ }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByLabel(/reps$/).fill('12')
+  await page.getByLabel(/reps$/).blur()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(page.getByLabel(/reps$/)).toHaveValue('12')
+})
+
+test('you tab shows the last two weeks', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'You' }).click()
+  await expect(page.getByRole('heading', { name: 'Last two weeks' })).toBeVisible()
+  await expect(page.locator('.mem')).toHaveCount(14)
+})

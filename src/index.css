@@ -236,3 +236,16 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .daily p { margin: 0; }
 .flame { display: grid; justify-items: center; line-height: 1; }
 .flame .num { font-size: 1.25rem; }
+
+/* Body figures, editor, memories */
+.figures { display: flex; gap: 4px; flex: none; color: var(--fg); }
+.figure { width: 44px; height: auto; }
+.figures.compact .figure { width: 30px; }
+.edit-row { gap: 0.5rem; }
+.edit-row .num-in { width: 4.5rem; min-height: 44px; padding: 0 0.5rem; }
+.editor .list { overflow-y: auto; }
+.memories { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0.5rem 0; }
+.mem { display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 76px; padding: 4px 0; border-radius: 12px; background: var(--card); border: 2px solid transparent; }
+.mem.today { border-color: var(--blue); }
+.mem .num { font-size: 1.125rem; }
+.mem.empty { background: none; color: var(--muted); }

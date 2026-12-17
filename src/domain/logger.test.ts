@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addSet, adjustRest, draftFromSets, formatClock, restRemainingSec, startRest, stopRest, exerciseOrder, finalize, removeSet, seedFromHistory, startDraft, step, toggleDone, updateSet } from './logger'
+import { doneTime, addSet, adjustRest, draftFromSets, formatClock, restRemainingSec, startRest, stopRest, exerciseOrder, finalize, removeSet, seedFromHistory, startDraft, step, toggleDone, updateSet } from './logger'
 import type { WorkoutSet } from './types'
 
 const d0 = () => startDraft('w1', 'Push', 1000)
@@ -104,5 +104,15 @@ describe('rest timer', () => {
   it('finalize drops the timer', () => {
     const d = toggleDone(addSet(startRest(d0(), 0, 90), 'bench', 's1'), 's1', 5)
     expect(finalize(d, 9)).not.toHaveProperty('restEndsAt')
+  })
+})
+
+describe('doneTime', () => {
+  const at = (d: number, h = 12) => new Date(2025, 0, d, h).getTime()
+  it('uses the clock for a workout started today', () => {
+    expect(doneTime(startDraft('w', 'x', at(10, 8)), at(10, 20))).toBe(at(10, 20))
+  })
+  it('uses the start time for a workout logged for an earlier day', () => {
+    expect(doneTime(startDraft('w', 'x', at(8)), at(10, 20))).toBe(at(8))
   })
 })

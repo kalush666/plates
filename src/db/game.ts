@@ -16,9 +16,9 @@ export async function loadGame(d: PlatesDB = db, now = Date.now()): Promise<Game
  * Save a finished workout, record newly earned unlocks and clear the draft in one transaction.
  * Returns what the Finish screen shows.
  */
-export async function finishWorkout(f: DraftWorkout, d: PlatesDB = db): Promise<FinishSummary> {
+export async function finishWorkout(f: DraftWorkout, d: PlatesDB = db, clock = f.workout.endedAt): Promise<FinishSummary> {
   return d.transaction('rw', [d.workouts, d.sets, d.draft, d.exercises, d.settings, d.unlocks, d.restDays], async () => {
-    const now = f.workout.endedAt
+    const now = clock
     const before = await loadGame(d, now)
     await d.workouts.put(f.workout)
     await d.sets.bulkPut(f.sets)

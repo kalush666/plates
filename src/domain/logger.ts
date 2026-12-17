@@ -80,6 +80,13 @@ export function seedFromHistory(history: WorkoutSet[]): Seed | undefined {
   return last && { weightKg: last.weightKg, reps: last.reps }
 }
 
+/** A workout started on an earlier day (logged afterwards) stamps its sets with that day, not the clock. */
+export function doneTime(d: DraftWorkout, now: number): number {
+  const s = new Date(d.workout.startedAt), n = new Date(now)
+  const sameDay = s.getFullYear() === n.getFullYear() && s.getMonth() === n.getMonth() && s.getDate() === n.getDate()
+  return sameDay || d.workout.startedAt > now ? now : d.workout.startedAt
+}
+
 /** Finished workout: only completed sets are kept. Null if nothing was done. */
 export function finalize(d: DraftWorkout, now: number): DraftWorkout | null {
   const sets = d.sets.filter(isDone)

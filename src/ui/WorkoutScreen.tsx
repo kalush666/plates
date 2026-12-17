@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import {
-  addSet, adjustRest, exerciseOrder, finalize, isDone, removeSet, setsFor, startRest, stopRest, toggleDone, updateSet,
+  addSet, adjustRest, doneTime, exerciseOrder, finalize, isDone, removeSet, setsFor, startRest, stopRest, toggleDone, updateSet,
   type DraftWorkout,
 } from '../domain/logger'
 import { draftPrs, finishWorkout } from '../db/game'
@@ -39,8 +39,9 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
     const { restDefaultSec } = await getSettings()
     const now = Date.now()
     await mutate((d) => {
+      const stamp = doneTime(d, now)
       const was = d.sets.find((s) => s.id === setId)
-      const next = toggleDone(d, setId, now)
+      const next = toggleDone(d, setId, stamp)
       return was && !isDone(was) ? startRest(next, now, restDefaultSec) : next
     })
   }
@@ -52,9 +53,10 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   }
 
   const finish = async () => {
-    const f = finalize(draft, Date.now())
+    const now = Date.now()
+    const f = finalize(draft, doneTime(draft, now))
     if (!f) return setError('Mark at least one set as done to finish.')
-    onFinished(await finishWorkout(f))
+    onFinished(await finishWorkout(f, db, now))
   }
 
   const discard = async () => {

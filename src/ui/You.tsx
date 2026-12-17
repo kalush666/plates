@@ -6,6 +6,7 @@ import { db, getSettings, saveSettings } from '../db/schema'
 import { Barbell } from './Barbell'
 import { DataSection } from './DataSection'
 import { ImportFlow } from './ImportFlow'
+import { Memories } from './Memories'
 import { Icon, type IconName } from './icons'
 
 type View = 'main' | 'settings' | 'data' | 'achievements'
@@ -74,6 +75,7 @@ export function You() {
           <p className="muted">{streak.doneThisWeek} of {settings.weeklyGoal} workouts this week</p>
         </div>
       </section>
+      <Memories />
       <ul className="list">
         {ROWS.map((r) => (
           <li key={r.view}><button className="row" onClick={() => setView(r.view)}><span className="row-label"><Icon name={r.icon} />{r.label}</span><span className="muted">›</span></button></li>

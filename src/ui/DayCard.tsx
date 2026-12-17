@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { dayRange, plannedFor } from '../domain/calendar'
-import { draftFromSets } from '../domain/logger'
+import { draftFromSets, startDraft } from '../domain/logger'
+import { musclesOfSets } from '../domain/muscles'
 import { routineMuscles } from '../domain/routines'
 import { keyToTime } from '../domain/streak'
 import { toDisplay } from '../domain/units'
@@ -9,7 +10,9 @@ import { db, getSettings } from '../db/schema'
 import { deleteWorkout, restoreWorkout, saveDraft } from '../db/repo'
 import { listRoutines, startRoutine } from '../db/routines'
 import { setPlan, toggleRestDay } from '../db/schedule'
+import { BodyFigure } from './BodyFigure'
 import { useUndo } from './undo'
+import { WorkoutEditor } from './WorkoutEditor'
 
 const fmtDate = (k: string) => new Date(keyToTime(k)).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
 
@@ -17,6 +20,7 @@ const fmtDate = (k: string) => new Date(keyToTime(k)).toLocaleDateString(undefin
 export function DayCard({ date, today }: { date: string; today: string }) {
   const offerUndo = useUndo()
   const [choosing, setChoosing] = useState(false)
+  const [editing, setEditing] = useState<string>()
   const data = useLiveQuery(async () => {
     const [from, to] = dayRange(date)
     const [workouts, rest, plan, routines, exercises, settings] = await Promise.all([
@@ -41,6 +45,7 @@ export function DayCard({ date, today }: { date: string; today: string }) {
     const removed = await deleteWorkout(id)
     if (removed) offerUndo('Workout deleted', () => restoreWorkout(removed))
   }
+  const logHere = () => saveDraft(startDraft(crypto.randomUUID(), planned?.name ?? 'Workout', keyToTime(date)))
   const rest = async () => {
     const nowRest = await toggleRestDay(date)
     offerUndo(nowRest ? 'Marked as rest day' : 'Rest day removed', () => toggleRestDay(date))
@@ -57,12 +62,15 @@ export function DayCard({ date, today }: { date: string; today: string }) {
           <div key={w.id} className="card daily">
             <div className="grow">
               <strong>{w.name}</strong>
-              <p className="muted">Complete{mins > 0 && ` · ${mins}m`} · {mine.length} sets · {Math.round(toDisplay(vol, settings.unit))} {settings.unit}</p>
+              <p className="muted">Complete{mins > 0 && ` · ${mins}m`} · {mine.length} {mine.length === 1 ? 'set' : 'sets'} · {Math.round(toDisplay(vol, settings.unit))} {settings.unit}</p>
+              <p className="muted">{musclesOfSets(mine, exercises).join(', ')}</p>
               <div className="card-actions">
+                <button className="link" onClick={() => setEditing(w.id)}>Edit</button>
                 <button className="link" onClick={() => repeat(w.id, w.name)}>Repeat</button>
                 <button className="link" onClick={() => remove(w.id)}>Delete</button>
               </div>
             </div>
+            <BodyFigure muscles={musclesOfSets(mine, exercises)} />
           </div>
         )
       })}
@@ -82,19 +90,24 @@ export function DayCard({ date, today }: { date: string; today: string }) {
               <button className="link" onClick={() => setChoosing(true)}>Change</button>
             </div>
           </div>
+          <BodyFigure muscles={routineMuscles(planned, exercises)} />
         </div>
       )}
       {workouts.length === 0 && !isRest && !planned && (
         <div className="card daily">
           <div className="grow">
             <strong>{isPast ? 'No workout' : 'Nothing planned'}</strong>
-            <div className="card-actions"><button className="link" onClick={() => setChoosing(true)}>Choose routine</button></div>
+            <div className="card-actions">
+              <button className="link" onClick={() => setChoosing(true)}>Choose routine</button>
+              {isPast && <button className="link" onClick={logHere}>Log a workout</button>}
+            </div>
           </div>
         </div>
       )}
       {!isRest && workouts.length === 0 && date <= today && <button className="link" onClick={rest}>Mark as rest day</button>}
       {isRest && <button className="link" onClick={rest}>Remove rest day</button>}
 
+      {editing && <WorkoutEditor workoutId={editing} onClose={() => setEditing(undefined)} />}
       {choosing && (
         <div className="sheet-backdrop" onClick={() => setChoosing(false)}>
           <div className="sheet tall" role="dialog" aria-label="Choose routine" onClick={(e) => e.stopPropagation()}>
