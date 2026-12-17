@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { db } from './db/schema'
-import { seedIfEmpty } from './db/seed'
+import { ensureSeed } from './db/seed'
 import { History } from './ui/History'
 import { Today } from './ui/Today'
 import { UndoProvider } from './ui/undo'
@@ -14,7 +14,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('Today')
   // undefined = still loading; null-ish row = no draft
   const draft = useLiveQuery(async () => (await db.draft.get('current')) ?? null)
-  useEffect(() => { void seedIfEmpty() }, [])
+  useEffect(() => { void ensureSeed() }, [])
 
   if (draft === undefined) return null
   return (

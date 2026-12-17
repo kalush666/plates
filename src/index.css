@@ -139,3 +139,13 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .stepper button { min-height: 80px; font: 600 2.5rem var(--font-num); background: none; border: 2px solid var(--fg); border-radius: 12px; }
 .undo { position: fixed; left: 1rem; right: 1rem; bottom: calc(env(safe-area-inset-bottom) + 84px); max-width: 528px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; background: var(--fg); color: var(--bg); padding: 0 0.5rem 0 1rem; min-height: 48px; border-radius: 8px; }
 .undo button { background: none; border: 0; min-height: 44px; padding: 0 1rem; font-weight: 700; color: var(--yellow); }
+
+/* Exercise library */
+.sheet.tall { grid-template-rows: auto auto 1fr; }
+.chips { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }
+.chip { flex: none; min-height: 44px; padding: 0 1rem; border-radius: 22px; border: 1px solid var(--line); background: none; font-size: 0.9375rem; }
+.chip[aria-pressed='true'] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.form { grid-row: 1 / -1; display: grid; gap: 0.5rem; overflow-y: auto; align-content: start; }
+.form p { margin: 0.5rem 0 0; }
+.actions.inline { border: 0; padding: 1rem 0 0; }

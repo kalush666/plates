@@ -1,23 +1,22 @@
-import type { Exercise } from '../domain/types'
+import { SEED_EXERCISES } from '../domain/seedExercises'
 import { db, type PlatesDB } from './schema'
 
-// Minimal starter set so logging works; Phase 3 replaces this with ~80 exercises.
-const STARTER: [string, string[], string, Exercise['kind']][] = [
-  ['Bench press', ['chest', 'triceps'], 'barbell', 'weighted'],
-  ['Squat', ['quads', 'glutes'], 'barbell', 'weighted'],
-  ['Deadlift', ['back', 'hamstrings'], 'barbell', 'weighted'],
-  ['Overhead press', ['shoulders', 'triceps'], 'barbell', 'weighted'],
-  ['Barbell row', ['back', 'biceps'], 'barbell', 'weighted'],
-  ['Pull-up', ['back', 'biceps'], 'bodyweight', 'bodyweight'],
-  ['Push-up', ['chest', 'triceps'], 'bodyweight', 'bodyweight'],
-  ['Dumbbell curl', ['biceps'], 'dumbbell', 'weighted'],
-]
+/**
+ * Adds any seeded exercise that is missing. Existing rows are never touched, so custom
+ * exercises and any aliases added later by import matching survive app updates, and new
+ * seeds shipped in a later release appear automatically.
+ */
+export async function ensureSeed(d: PlatesDB = db): Promise<void> {
+  const have = new Set(await d.exercises.toCollection().primaryKeys())
+  const missing = SEED_EXERCISES.filter((e) => !have.has(e.id))
+  if (missing.length) await d.exercises.bulkAdd(missing)
+}
 
-export async function seedIfEmpty(d: PlatesDB = db): Promise<void> {
-  if (await d.exercises.count()) return
-  await d.exercises.bulkAdd(
-    STARTER.map(([name, muscleGroups, equipment, kind]) => ({
-      id: `ex-${name.toLowerCase().replace(/\W+/g, '-')}`, name, muscleGroups, equipment, kind, isCustom: false, aliases: [],
-    })),
-  )
+export async function createCustomExercise(
+  e: { name: string; muscleGroups: string[]; equipment: string; kind: 'weighted' | 'bodyweight' | 'assisted' },
+  d: PlatesDB = db,
+): Promise<string> {
+  const id = `custom-${crypto.randomUUID()}`
+  await d.exercises.add({ ...e, name: e.name.trim(), id, isCustom: true, aliases: [] })
+  return id
 }
