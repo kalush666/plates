@@ -42,3 +42,51 @@ See CLAUDE.md tokens. Single column, left aligned, actions in bottom third, sets
 - csv: Strong + Hevy by header name, reordered columns, quoted commas, unknown exercises, duration parsing.
 - backup: encode/decode round trip, version check, rejects bad input.
 - E2E (Phase 8, Playwright WebKit mobile): log workout and finish; reload resumes draft; import fixture.
+
+---
+
+# v2 redesign (PROPOSED, awaiting approval)
+
+## Why
+Screens read as empty (Today: one button) or crowded (You: level, streak, settings, data, achievements on one page). Research (below) points the same way: the home screen shows today's plan with one obvious start action, details sit behind a tap, and the gym test is "one hand, mid-set".
+
+## Rules for every screen
+- One primary action, bottom third. At most 3 sections visible; the rest is behind a tap or its own screen.
+- Each screen answers one question: Home = what do I train today? Workouts = what are my routines? Progress = am I improving? You = level, streak, settings.
+- Hairline rows, no cards, no shadows (unchanged).
+
+## Tabs: Home, Workouts, Progress, You
+History and Today merge into Home. Settings, Data and Achievements move to sub-screens of You (rows that open a screen).
+
+## Home (week calendar)
+- Week strip Mon to Sun. Swipe or scroll to the previous or next week (scroll-snap, one week per page). Today is selected on open; a "Today" link appears when you are on another week.
+- Each day shows weekday, date and a state: done (filled green), planned (ring), rest (empty), missed (muted ring).
+- Below the strip, the selected day: title (routine name, logged workout name, or "Rest day"), muscle-group chips, a compact exercise list, one action.
+  - Today, planned: Start workout (pre-filled from the routine). Today, rest: Start empty workout, Choose routine.
+  - Future: Choose routine (sets a one-off plan for that date).
+  - Past, done: summary (time, sets, volume, PRs), Edit, and tap an exercise to see its sets. Past, not done: Log it.
+- Friday "to go this week" stays as one number above the strip.
+- Muscle groups come from the routine's exercises (planned) or the logged sets (done). Chips only; a body diagram is a later option.
+
+## Workouts tab (manage routines)
+- List: name, muscle chips, exercise count. Actions: New routine, Import.
+- Routine editor: rename, add, remove and reorder exercises (picker reuses the library), target sets and reps per exercise, duplicate, delete (5 s undo).
+- Save a finished workout as a routine.
+- Weekly schedule: seven rows, weekday to routine or rest. Home reads it; a per-date choice overrides it.
+- Import: Strong/Hevy CSV (existing flow) adds history; offer "Create routines from these workouts" grouped by workout name.
+
+## Data changes (Dexie v2)
+- templates: existing table, used now (id, name, exercises[{exerciseId, targetSets, targetReps}]).
+- settings.schedule: {mon..sun: templateId | null}.
+- plan: date (YYYY-MM-DD, local), templateId. One-off override for a date.
+- Game state stays derived from the log. Routines and plans never affect XP.
+
+## Phases
+9 design refresh and new tab shell (You split into sub-screens); 10 routines: data, Workouts tab, editor, import-to-routines; 11 weekly schedule and Home week calendar; 12 muscle chips, past-day view and edit, polish, E2E, ship.
+One phase at a time; commit, then stop.
+
+## Not included
+No recommendation engine beyond the schedule (chosen). Suggested weights, muscle-recovery picks and a body diagram are possible later phases.
+
+## Research notes
+Searches found two different apps called Liftoff and nothing confirming their calendar or recommendation features, so this follows your description plus general patterns, not a copy of Liftoff's screens. Patterns used: [home screen shows today's plan and one start action](https://superside.com/blog/ux-design-principles-fitness-apps), [home should not overwhelm with choices or data](https://madegooddesigns.com/fitness-app-design/), [design for use one-handed mid-set](https://screensdesign.com/articles/workout-tracker-app-design-examples/), [return users to the active session](https://developer.apple.com/design/human-interface-guidelines/workouts.md). Existing apps with a weekly planner or Schedule tab (e.g. [Weekly Gym Planner](https://apps.apple.com/us/app/-/id6746048070), [GroLift](https://apps.apple.com/app/id6825001977)) are the closest match to the calendar.
