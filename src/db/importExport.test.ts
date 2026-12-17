@@ -6,7 +6,7 @@ import { decodeBackup, encodeBackup } from '../domain/backup'
 import { parseWorkoutCsv } from '../domain/csv'
 import { buildImport, matchNames } from '../domain/importer'
 import { SEED_EXERCISES } from '../domain/seedExercises'
-import { applyImport, exportBackup, readAll, restoreBackup } from './importExport'
+import { applyImport, exportBackup, markBackedUp, readAll, restoreBackup } from './importExport'
 import { loadGame } from './game'
 import { PlatesDB } from './schema'
 
@@ -56,6 +56,9 @@ describe('backup / restore', () => {
     const d = await fresh()
     await applyImport(await plan(d, strongCsv, 'lb'), d)
     const text = await exportBackup(d, 5000)
+    expect((await d.settings.get('main'))?.lastBackupAt).toBeUndefined() // not stamped until saved
+    expect(JSON.parse(text).settings.lastBackupAt).toBe(5000) // the file itself carries the time
+    await markBackedUp(d, 5000)
     expect((await d.settings.get('main'))?.lastBackupAt).toBe(5000)
     const snapshot = await readAll(d)
 

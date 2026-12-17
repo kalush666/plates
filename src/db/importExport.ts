@@ -16,11 +16,15 @@ export async function readAll(d: PlatesDB = db): Promise<BackupData> {
   return { exercises, workouts, sets, templates, unlocks, restDays, plans, body, ...(settings ? { settings: rest as BackupData['settings'] } : {}) }
 }
 
-/** Backup file text. Records the time so the app knows when you last backed up. */
+/** Backup file text. The file carries `now` as its last-backup time; call `markBackedUp` once the user actually saved it. */
 export async function exportBackup(d: PlatesDB = db, now = Date.now()): Promise<string> {
-  // Stamp first, so the backup itself carries the new date.
+  const data = await readAll(d)
+  return encodeBackup({ ...data, settings: { ...(data.settings ?? (await getSettings(d))), lastBackupAt: now } }, now)
+}
+
+/** Records that a backup was saved, so the app can show "Last backup today". Not called when the share sheet was cancelled. */
+export async function markBackedUp(d: PlatesDB = db, now = Date.now()): Promise<void> {
   await d.settings.put({ ...(await getSettings(d)), id: 'main', lastBackupAt: now })
-  return encodeBackup(await readAll(d), now)
 }
 
 /**

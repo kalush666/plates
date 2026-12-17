@@ -150,6 +150,9 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.keyboard.press('Escape')
     await tab('You'); await screen(page, 'You (with data)')
     await page.getByRole('button', { name: 'Achievements' }).click(); await screen(page, 'Achievements (with data)')
+    await page.getByRole('button', { name: 'Back to You' }).click()
+    await page.getByRole('button', { name: 'Data' }).click(); await expect(page.getByText('Not backed up yet')).toBeVisible(); await screen(page, 'Data (never backed up)')
+    await page.getByRole('button', { name: 'Back up now' }).click(); await expect(page.getByText('Last backup today')).toBeVisible(); await screen(page, 'Data (backed up)')
   })
 }
 

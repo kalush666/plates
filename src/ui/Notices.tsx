@@ -1,14 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { backupDue } from '../domain/reminders'
-import { exportBackup } from '../db/importExport'
+import { backupDue, backupReminderText } from '../domain/reminders'
+import { backUpNow } from './backup'
 import { db, getSettings, saveSettings } from '../db/schema'
 import { addDays, computeStreak, dayKey, streakAtRisk, weekStart } from '../domain/streak'
 import { toggleRestDay } from '../db/schedule'
 import { useUndo } from './undo'
 import { recapDue } from '../domain/weekSummary'
 import { loadRecap } from '../db/recap'
-import { saveTextFile } from './files'
 import { Glyph } from './icons'
 import { Sheet } from './Sheet'
 import { WeekRecap } from './WeekRecap'
@@ -35,7 +34,7 @@ export function Notices() {
   const showBackup = backupDue(workouts, s.lastBackupAt, now)
   const showRecap = !!prev && recapDue(now, prev.summary, s.recapDismissed)
   const dismissRecap = () => saveSettings({ recapDismissed: prevStart })
-  const backUp = async () => saveTextFile(`plates-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportBackup(), 'application/json')
+  const backUp = async () => { await backUpNow() }
   return (
     <>
       {atRisk && (
@@ -64,7 +63,7 @@ export function Notices() {
       )}
       {showBackup && (
         <section aria-label="Backup" className="notice">
-          <p>{s.lastBackupAt === undefined ? 'You have not backed up yet.' : 'Your last backup is over a week old.'} Your data lives only on this device.</p>
+          <p>{backupReminderText(s.lastBackupAt, now)}</p>
           <button className="link" onClick={backUp}>Back up now</button>
         </section>
       )}
