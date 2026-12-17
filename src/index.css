@@ -384,3 +384,27 @@ h1 { font-size: 1.75rem; }
 .card-actions .link { padding: 0 0.75rem; margin-right: 0; min-height: 40px; font-size: 0.875rem; }
 .card-actions .btn { min-height: 40px; padding: 0 1rem; border-bottom-width: 3px; font-size: 0.875rem; }
 .daycard > .link { border: 1px solid var(--line); border-radius: 22px; text-decoration: none; padding: 0 1rem; min-height: 40px; font-size: 0.875rem; margin: 0.25rem 0 0.5rem; }
+
+/* Phase 14c: workout screen v3 */
+.topbar { position: relative; }
+.top-actions { display: flex; align-items: center; gap: 0.5rem; }
+.icon-btn { width: 44px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 1.25rem; line-height: 1; }
+.menu { position: absolute; right: 1rem; top: calc(100% - 4px); z-index: 5; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.menu button { display: block; min-height: 44px; padding: 0 1rem; background: none; border: 0; font-size: 0.9375rem; }
+.menu .danger { color: var(--red); }
+.ex-head { width: 100%; background: none; border: 0; padding: 0; text-align: left; color: inherit; min-height: 44px; }
+.ex-head .grow { display: grid; }
+.ex-sub { font-size: 0.8125rem; text-transform: capitalize; }
+.chev { color: var(--muted); padding: 0 0.25rem; }
+.set-head, .set-row { grid-template-columns: 28px 1fr 1fr 1fr 40px 24px; position: relative; }
+.set-row .cell { width: 100%; min-width: 0; min-height: 40px; border: 0; color: var(--fg); font-family: var(--font-num); font-weight: 600; font-size: 1.25rem; padding: 0; }
+.set-row .cell:focus { outline: 2px solid var(--blue); }
+.set-row .prev { font: 600 0.875rem var(--font-num); text-align: center; padding: 0; background: none; border: 0; }
+.set-row .prev:disabled { opacity: 0.5; cursor: default; }
+.set-row.has-pr::after { content: 'PR'; position: absolute; left: calc(28px + 3 * 4px + (100% - 28px - 40px - 24px - 5 * 4px) / 3 + 4px); top: 1px; font: 600 0.625rem var(--font-num); color: var(--yellow); pointer-events: none; }
+.set-row .done-btn { width: 40px; min-height: 40px; }
+.rest { padding: 0.25rem 0.75rem; margin-bottom: 0.25rem; }
+.rest-time .num { font-size: 1.5rem; }
+.rest-time small { font-size: 0.6875rem; }
+.rest-adj { min-width: 48px; min-height: 36px; font-size: 1rem; }
+.ex-sub.plain { text-transform: none; }

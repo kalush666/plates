@@ -22,7 +22,8 @@ export async function ensureLibrary(d: PlatesDB = db): Promise<void> {
   const ids = Object.keys(images)
   const current = await d.exercises.bulkGet(ids)
   const fill = ids.filter((_, i) => current[i] && !current[i]!.image)
-  await Promise.all(fill.map((id) => d.exercises.update(id, { image: images[id].file })))
+  // One transaction instead of hundreds, so first launch does not hold the database for long.
+  if (fill.length) await d.exercises.bulkUpdate(fill.map((id) => ({ key: id, changes: { image: images[id].file } })))
 }
 
 export interface Credit { exerciseId: string; name: string; author: string; license: string; url: string }

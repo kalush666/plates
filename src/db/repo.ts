@@ -38,4 +38,12 @@ export async function lastSeed(exerciseId: string, d: PlatesDB = db): Promise<Se
   return seedFromHistory(recent.filter((s) => s.workoutId === lastWorkout).reverse())
 }
 
+/** Working sets of the exercise's most recent finished session, in order (for the Previous column). */
+export async function lastSets(exerciseId: string, d: PlatesDB = db): Promise<{ weightKg: number; reps: number }[]> {
+  const recent = await d.sets.where('[exerciseId+completedAt]').between([exerciseId, 1], [exerciseId, Infinity]).reverse().limit(50).toArray()
+  if (!recent.length) return []
+  const lastWorkout = recent[0].workoutId
+  return recent.filter((s) => s.workoutId === lastWorkout && !s.isWarmup).reverse().map((s) => ({ weightKg: s.weightKg, reps: s.reps }))
+}
+
 export const recentWorkouts = (n: number, d: PlatesDB = db) => d.workouts.orderBy('startedAt').reverse().limit(n).toArray()
