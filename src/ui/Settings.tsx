@@ -3,6 +3,7 @@ import type { Settings as SettingsData } from '../domain/types'
 import { formatClock } from '../domain/logger'
 import { REST_CHOICES } from '../domain/rest'
 import { toDisplay, toKg, type Unit } from '../domain/units'
+import { PLATE_CHOICES, kitFor, togglePlate } from '../domain/plates'
 import { saveSettings } from '../db/schema'
 import { Select } from './Select'
 
@@ -30,6 +31,8 @@ function SettingNumber({ label, value, min, max, step, onValid, onClear }: {
 /** Settings sub-screen: training, units and rest. */
 export function Settings({ settings }: { settings: SettingsData }) {
   const unit = settings.unit
+  const kit = kitFor(settings.plateKit, unit)
+  const saveKit = (k: typeof kit) => saveSettings({ plateKit: { ...settings.plateKit, [unit]: k } })
   return (
     <>
       <h2 className="section">Training</h2>
@@ -60,6 +63,23 @@ export function Settings({ settings }: { settings: SettingsData }) {
             {[...new Set([...REST_CHOICES, settings.restDefaultSec])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{formatClock(s)}</option>)}
           </Select>
         </label></li>
+      </ul>
+
+      <h2 className="section">Plate calculator</h2>
+      <ul className="list flat">
+        <li><label className="row static setting">
+          <span className="stack"><span className="t">Bar weight ({unit})</span><span className="muted s">Empty bar, e.g. {unit === 'kg' ? '20 or 15' : '45 or 35'}</span></span>
+          <SettingNumber label={`Bar weight (${unit})`} value={kit.bar} min={0} max={100} step={0.5} onValid={(v) => void saveKit({ ...kit, bar: v })} />
+        </label></li>
+        <li><div className="row static setting-block">
+          <div className="stack"><span className="t" id="plates-label">Plates you have</span><span className="muted s">Pairs of each size, in {unit}</span>
+            <div className="chips wrap" role="group" aria-labelledby="plates-label">
+              {PLATE_CHOICES[unit].map((p) => (
+                <button key={p} className="chip" aria-pressed={kit.plates.includes(p)} onClick={() => void saveKit(togglePlate(kit, p))}>{p}</button>
+              ))}
+            </div>
+          </div>
+        </div></li>
       </ul>
     </>
   )

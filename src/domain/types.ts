@@ -52,6 +52,8 @@ export interface Settings {
   installHintDismissed?: boolean
   /** Routine id (or null = rest/none) for each weekday, index 0 = Sunday. */
   schedule?: (string | null)[]
+  /** Plate calculator: bar weight and plate sizes per display unit (values in that unit). */
+  plateKit?: Partial<Record<'kg' | 'lb', { bar: number; plates: number[] }>>
 }
 
 /** A day marked as rest. Counts toward the day streak. */

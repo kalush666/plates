@@ -696,3 +696,15 @@ label.row.static.setting {
 .hist-sets .pr-pill { align-self: center; }
 .row-actions { display: flex; align-items: center; gap: 8px; }
 .row-actions .select-wrap { flex: 1; }
+
+/* Plate calculator */
+.plate-result { margin-top: 12px; }
+.plate-draw { display: flex; align-items: center; height: 124px; padding: 0 4px; border-block: 1px solid var(--hair); }
+.plate-draw .bar-end { width: 8px; height: 20px; background: var(--steel); border-radius: 2px 0 0 2px; }
+.plate-draw .plate { width: 18px; margin-right: 3px; border-radius: 4px; border: 1px solid var(--edge); }
+.plate-draw .plate.small { width: 12px; }
+.plate-draw .bar-sleeve { flex: 1; height: 8px; background: var(--steel); border-radius: 0 4px 4px 0; }
+.plate-text { display: grid; gap: 2px; margin: 8px 0 0; }
+.plate-text .t { font-size: 1.0625rem; }
+.setting-block { padding: 10px 0; }
+.setting-block .chips { margin-top: 8px; }

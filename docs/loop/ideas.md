@@ -5,7 +5,7 @@ Every item is `STATUS: PROPOSED` until the owner changes it. Not built until `AP
 Existing already (do not duplicate): typed kg/reps, Previous column, rest timer, PR detection, Build my plan, CSV import/export, exercise thumbnails, Memories grid. `WorkoutSet.rpe` exists in the data and logger but has no UI.
 
 ## 1. Exercise history screen
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit 56fba7b)
 - Why: Tap an exercise (in the workout, picker or Progress) to see every past session, best sets, PRs and the e1RM chart in one place. Hevy and Strong both have this; it is the screen you open mid-workout to decide today's weight.
 - Changes: domain: reuse `progress.ts` plus a per-exercise `bestSets`/`sessions` selector. db: read-only query by exerciseId. ui: new `ExerciseHistory` sheet, entry from the exercise card name and from Progress.
 - Effort: M. Risks: none for offline; keep chart lazy-loaded.

@@ -153,3 +153,6 @@ Workouts: routine rows 64px with thumbnails; Progress and You: same scale, cards
 
 ### Exercise history (idea 1)
 Sheet (`ui/ExerciseHistory.tsx`, lazy-loaded so uPlot only loads on open) with records (est. 1RM, heaviest, best volume in the display unit), an e1RM chart and every past session newest first: date, workout name, volume, each set as `weight × reps`, `@RPE` when logged, a PR pill where that set set a record then, `W` for warm-ups. Entry: "History" in the tools row of an expanded exercise on the workout screen, and a History pill next to the exercise picker on Progress. Pure logic in `domain/history.ts` (reuses `findPrs`), read-only query in `db/history.ts`, no schema change.
+
+### Plate calculator (idea 2)
+"Plates" in the exercise tools row (weighted exercises) opens a sheet: total weight (pre-filled from the first unfinished set), the plates for one side drawn in plate colours and written out ("Each side: 1 × 25, 1 × 5"), and a note when the plates cannot make the weight exactly ("closest loadable"). `domain/plates.ts` `platesPerSide(target, bar, available)` picks the fewest plates that reach the heaviest loadable weight not above the target (exact, not greedy). Settings has Bar weight and a chip per plate size (`settings.plateKit[unit]`, values in the display unit, defaults 20 kg bar / 45 lb bar). Assumes any number of pairs per size.

@@ -18,6 +18,8 @@ import { RestTimer } from './RestTimer'
 import { WorkoutClock } from './WorkoutClock'
 import { ExercisePicker } from './ExercisePicker'
 import { ExerciseHistorySheet } from './ExerciseHistorySheet'
+import { PlateCalculator } from './PlateCalculator'
+import { kitFor } from '../domain/plates'
 import { MAX_REPS, MAX_WEIGHT, NumField } from './NumField'
 import { useUndo } from './undo'
 import { useWakeLock } from './wakeLock'
@@ -27,7 +29,9 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   useWakeLock()
   const library = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e])), [], new Map<string, Exercise>())
   const prs = useLiveQuery(() => draftPrs(draft), [draft], new Map())
-  const { unit } = useLiveQuery(getSettings, [], DEFAULT_SETTINGS)
+  const settings = useLiveQuery(getSettings, [], DEFAULT_SETTINGS)
+  const { unit } = settings
+  const [plates, setPlates] = useState<number>()
   const [menu, setMenu] = useState(false)
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [picking, setPicking] = useState(false)
@@ -140,6 +144,9 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
               </button>
               {!collapsed && <div className="ex-tools">
                 <button className="tool" onClick={() => setHistory(exId)}><Glyph name="history" />History</button>
+                {(ex?.kind ?? 'weighted') === 'weighted' && (
+                  <button className="tool" onClick={() => setPlates(toDisplay((sets.find((x) => !isDone(x)) ?? sets.at(-1))?.weightKg ?? 0, unit))}><Glyph name="plates" />Plates</button>
+                )}
               </div>}
               {!collapsed && <ExerciseSets
                 exId={exId} kind={ex?.kind} unit={unit} sets={sets} prs={prs}
@@ -164,6 +171,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
         <button className="btn wide" onClick={() => setPicking(true)}><Glyph name="plus" size={18} />Add exercise</button>
       </footer>
       {history && <ExerciseHistorySheet exerciseId={history} onClose={() => setHistory(undefined)} />}
+      {plates !== undefined && <PlateCalculator unit={unit} kit={kitFor(settings.plateKit, unit)} initial={plates} onClose={() => setPlates(undefined)} />}
       {picking && <ExercisePicker onPick={pick} onClose={() => setPicking(false)} />}
     </div>
   )
