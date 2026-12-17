@@ -70,7 +70,7 @@ export function You() {
       <section className="card" aria-label="Streak">
         <Icon name="flame" size={40} />
         <div>
-          <span className="num big">{streak.current}</span> <span className="muted">{streak.current === 1 ? 'week' : 'weeks'} · best {streak.longest} · {streak.freezes} {streak.freezes === 1 ? 'freeze' : 'freezes'}</span>
+          <span className="num big">{streak.current}</span> <span className="muted">{streak.current === 1 ? 'day' : 'days'} · best {streak.longest}</span>
           <p className="muted">{streak.doneThisWeek} of {settings.weeklyGoal} workouts this week</p>
         </div>
       </section>

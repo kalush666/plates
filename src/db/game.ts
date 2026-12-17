@@ -6,10 +6,10 @@ import { db, getSettings, type PlatesDB } from './schema'
 
 /** Derive the whole game state from the stored log. Nothing but unlock timestamps is cached. */
 export async function loadGame(d: PlatesDB = db, now = Date.now()): Promise<GameState> {
-  const [workouts, sets, exercises, settings] = await Promise.all([
-    d.workouts.toArray(), d.sets.toArray(), d.exercises.toArray(), getSettings(d),
+  const [workouts, sets, exercises, settings, rest] = await Promise.all([
+    d.workouts.toArray(), d.sets.toArray(), d.exercises.toArray(), getSettings(d), d.restDays.toArray(),
   ])
-  return analyze({ workouts, sets, exercises, bodyweightKg: settings.bodyweightKg, weeklyGoal: settings.weeklyGoal, now })
+  return analyze({ workouts, sets, exercises, bodyweightKg: settings.bodyweightKg, weeklyGoal: settings.weeklyGoal, restDays: rest.map((r) => r.date), now })
 }
 
 /**
@@ -17,7 +17,7 @@ export async function loadGame(d: PlatesDB = db, now = Date.now()): Promise<Game
  * Returns what the Finish screen shows.
  */
 export async function finishWorkout(f: DraftWorkout, d: PlatesDB = db): Promise<FinishSummary> {
-  return d.transaction('rw', [d.workouts, d.sets, d.draft, d.exercises, d.settings, d.unlocks], async () => {
+  return d.transaction('rw', [d.workouts, d.sets, d.draft, d.exercises, d.settings, d.unlocks, d.restDays], async () => {
     const now = f.workout.endedAt
     const before = await loadGame(d, now)
     await d.workouts.put(f.workout)

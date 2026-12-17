@@ -45,6 +45,19 @@ export interface Settings {
   bodyweightKg?: number
   lastBackupAt?: number
   installHintDismissed?: boolean
+  /** Routine id (or null = rest/none) for each weekday, index 0 = Sunday. */
+  schedule?: (string | null)[]
+}
+
+/** A day marked as rest. Counts toward the day streak. */
+export interface RestDay {
+  date: string // YYYY-MM-DD, local
+}
+
+/** One-off routine choice for a date; overrides the weekly schedule. */
+export interface Plan {
+  date: string // YYYY-MM-DD, local
+  templateId: string | null // null = rest/none for that date
 }
 
 export interface Unlock {

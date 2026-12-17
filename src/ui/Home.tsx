@@ -1,14 +1,30 @@
-import { History } from './History'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { startDraft } from '../domain/logger'
+import { dayKey } from '../domain/streak'
+import { loadGame } from '../db/game'
+import { saveDraft } from '../db/repo'
+import { db } from '../db/schema'
+import { DayCard } from './DayCard'
 import { LevelBadge } from './LevelBadge'
-import { Today } from './Today'
+import { Notices } from './Notices'
+import { WeekStrip } from './WeekStrip'
 
-/** Phase 9 shell: level badge, today, history. The week calendar replaces the middle in Phase 11. */
 export function Home() {
+  const [today] = useState(() => dayKey(Date.now()))
+  const [selected, setSelected] = useState(today)
+  const game = useLiveQuery(async () => { await Promise.all([db.workouts.count(), db.restDays.count()]); return loadGame() }, [])
+  const left = game?.streak.remainingThisWeek ?? 0
+  const [fromFriday] = useState(() => [5, 6, 0].includes(new Date().getDay()))
+  const startEmpty = () => saveDraft(startDraft(crypto.randomUUID(), 'Workout', Date.now()))
   return (
     <>
-      <LevelBadge />
-      <Today />
-      <History />
+      {game && <LevelBadge game={game} />}
+      <Notices />
+      {fromFriday && left > 0 && <p className="left"><span className="num">{left}</span> <span className="muted">to go this week</span></p>}
+      <WeekStrip today={today} selected={selected} onSelect={setSelected} />
+      <DayCard date={selected} today={today} />
+      <div className="bottom-action"><button className="btn" onClick={startEmpty}>Start workout</button></div>
     </>
   )
 }

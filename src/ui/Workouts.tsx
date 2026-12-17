@@ -6,6 +6,7 @@ import { deleteRoutine, duplicateRoutine, listRoutines, saveRoutine, startRoutin
 import { newRoutine } from '../domain/routines'
 import { Icon } from './icons'
 import { RoutineEditor } from './RoutineEditor'
+import { ScheduleEditor } from './ScheduleEditor'
 import { useUndo } from './undo'
 
 export function Workouts() {
@@ -53,6 +54,7 @@ export function Workouts() {
           )
         })}
       </ul>
+      {routines.length > 0 && <ScheduleEditor />}
       <div className="bottom-action"><button className="btn" onClick={create}>Create routine</button></div>
     </>
   )

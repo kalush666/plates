@@ -190,7 +190,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .uplot, .uplot * { font-family: var(--font-body); }
 
 /* Notices */
-.notice { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 0.5rem; }
+.notice { background: var(--card); border-radius: 16px; margin: 0.75rem 0; padding: 0.75rem 1rem 0.25rem; }
 .notice p { margin: 0 0 0.25rem; }
 
 /* Phase 9: icons, cards, badge */
@@ -216,3 +216,23 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .targets { display: flex; gap: 1rem; }
 .targets label { display: grid; gap: 0.25rem; }
 .num-in { width: 6rem; }
+
+/* Week strip and day card */
+.week-head { display: flex; justify-content: space-between; align-items: center; }
+.weeks { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -1rem; }
+.weeks::-webkit-scrollbar { display: none; }
+.week { flex: none; width: 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 0 1rem; scroll-snap-align: start; }
+.day { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 2px; min-height: 76px; padding: 6px 0; border-radius: 12px; border: 2px solid transparent; background: none; }
+.day .dow { font-size: 0.8125rem; color: var(--muted); }
+.day .num { font-size: 1.5rem; }
+.day .mark { min-height: 1.25rem; font-weight: 700; color: var(--muted); line-height: 1.25rem; }
+.day.done .mark { color: var(--green); }
+.day.rest .mark { color: var(--fg); }
+.day.planned .mark { color: var(--yellow); }
+.day.sel { border-color: var(--blue); background: var(--card); }
+.day.today .num { text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 4px; }
+.daycard .card { margin: 0.5rem 0; }
+.daily { align-items: flex-start; }
+.daily p { margin: 0; }
+.flame { display: grid; justify-items: center; line-height: 1; }
+.flame .num { font-size: 1.25rem; }

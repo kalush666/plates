@@ -1,48 +1,60 @@
 export interface StreakInfo {
-  /** Consecutive goal-met weeks (freezes bridge a miss without adding to it). */
+  /** Consecutive counted days up to today. A day counts if a workout was logged or it was marked as a rest day. */
   current: number
   longest: number
-  freezes: number
+  /** Whether today already counts. */
+  todayCounted: boolean
   doneThisWeek: number
   remainingThisWeek: number
 }
 
-/** Local Monday 00:00 of the week containing `t`. */
-export function weekStart(t: number): number {
+const p2 = (n: number) => String(n).padStart(2, '0')
+
+/** Local calendar date as YYYY-MM-DD. */
+export function dayKey(t: number): string {
   const d = new Date(t)
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime()
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
 }
 
-const nextWeek = (start: number) => {
-  const d = new Date(start)
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getTime()
+/** Local noon of a YYYY-MM-DD key (noon avoids DST edge cases when adding days). */
+export function keyToTime(key: string): number {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d, 12).getTime()
+}
+
+export const addDays = (key: string, n: number): string => {
+  const [y, m, d] = key.split('-').map(Number)
+  return dayKey(new Date(y, m - 1, d + n, 12).getTime())
+}
+
+/** Local Sunday 00:00 of the week containing `t`. Weeks run Sunday to Saturday. */
+export function weekStart(t: number): number {
+  const d = new Date(t)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()).getTime()
 }
 
 /**
- * Weeks run Monday to Sunday, local time. A week counts if `goal` workouts were done.
- * Every 4th counted week earns a freeze; a missed week spends one if available, else resets the streak.
- * The current week is never a miss: it only adds to the streak once the goal is met.
+ * Day streak. Days with a workout or a rest day count. A past day with neither resets the run;
+ * today is never a miss, it only adds once it counts. Days after today are ignored.
+ * Also reports the weekly goal progress for the "to go this week" line.
  */
-export function computeStreak(workoutStarts: number[], goal: number, now: number): StreakInfo {
-  const perWeek = new Map<number, number>()
-  for (const t of workoutStarts) perWeek.set(weekStart(t), (perWeek.get(weekStart(t)) ?? 0) + 1)
+export function computeStreak(workoutStarts: number[], restDays: string[], goal: number, now: number): StreakInfo {
+  const today = dayKey(now)
+  const counted = new Set<string>(restDays)
+  for (const t of workoutStarts) counted.add(dayKey(t))
   const thisWeek = weekStart(now)
-  const doneThisWeek = perWeek.get(thisWeek) ?? 0
-  const info: StreakInfo = { current: 0, longest: 0, freezes: 0, doneThisWeek, remainingThisWeek: Math.max(0, goal - doneThisWeek) }
-  if (!perWeek.size) return info
-
-  let counted = 0
-  for (let w = Math.min(...perWeek.keys()); w <= thisWeek; w = nextWeek(w)) {
-    const met = (perWeek.get(w) ?? 0) >= goal
-    if (met) {
-      info.current++
-      counted++
-      if (counted % 4 === 0) info.freezes++
-      info.longest = Math.max(info.longest, info.current)
-    } else if (w < thisWeek) {
-      if (info.freezes > 0) info.freezes--
-      else info.current = 0
-    }
+  const doneThisWeek = workoutStarts.filter((t) => weekStart(t) === thisWeek && t <= now).length
+  const info: StreakInfo = {
+    current: 0, longest: 0, todayCounted: counted.has(today),
+    doneThisWeek, remainingThisWeek: Math.max(0, goal - doneThisWeek),
   }
+  const days = [...counted].filter((k) => k <= today).sort()
+  if (!days.length) return info
+  let run = 0
+  for (let k = days[0]; k <= today; k = addDays(k, 1)) {
+    if (counted.has(k)) { run++; info.longest = Math.max(info.longest, run) }
+    else if (k < today) run = 0
+  }
+  info.current = run
   return info
 }

@@ -18,17 +18,17 @@ No backend, accounts, analytics, or network calls after install.
 
 ## Rules
 - Weights stored in kg, converted for display only.
-- Game state is DERIVED from the workout log. Only `unlocks` timestamps are cached.
+- Game state is DERIVED from the workout log and rest days. Only `unlocks` timestamps are cached.
 - Rest timer stores an end timestamp, never a countdown.
-- Dates: weeks run Monday to Sunday, local time.
+- Dates: weeks run Sunday to Saturday, local time. Day keys are local `YYYY-MM-DD` (`dayKey()`).
 
 ## Gamification
 - Set XP: 10 + floor(volume/100) capped at 25. Bodyweight: 10 + floor(reps/5). Warm-up: 0.
 - Bonus: +50 per finished workout, +100 per PR.
 - XP to reach level n = 100 * n^1.5.
-- Weekly streak: week counts if weekly goal met. 1 freeze earned per 4 completed weeks, covers one missed week. No daily streak.
+- Day streak: a day counts if a workout was logged or it is marked as a rest day (unlimited, undoable; today or earlier). A past day with neither resets it; today never breaks it. No freezes. Weekly goal only drives the "to go this week" line.
 - PRs per exercise: e1RM (Epley), heaviest weight, most reps at a weight, best workout volume.
-- ~20 achievements, no leaderboards.
+- ~20 achievements (streak ones at 7/30/100 days), no leaderboards.
 
 ## Design
 Chalk #ECEFF1, Ink #16202B, Steel #8A96A3, plate red #D7263D / blue #1E5AA8 / yellow #F2C230 / green #2E8B57.
@@ -51,3 +51,4 @@ One phase at a time; commit, then stop.
 - Phase 8: `useWakeLock()` in WorkoutScreen; `storage.persist()` on launch; `ui/Notices.tsx` shows the Home Screen tip (until dismissed or installed) and the 7-day backup nudge (`domain/reminders.ts`). In async `mutate()` callbacks never read `e.target.value`; capture it first (React resets controlled inputs). E2E: `e2e/`, projects `mobile-safari` (CI) and `mobile-chromium` (set `CHROMIUM_PATH` where WebKit is missing).
 - Phase 9: tabs are Home (level badge, Today, History), Workouts (placeholder until Phase 10), Progress, You (rows open Achievements, Settings, Data sub-screens). Icons live in `ui/icons.tsx` (flat filled, plate colours, decorative). Cards use `--card`; primary `.btn` is plate blue with a lower edge. `mutate()` in WorkoutScreen runs in one Dexie rw transaction so quick edits queue. E2E: wait for the exercise you click (seeding is async).
 - Phase 10: routines are `templates` rows. Pure edits/derivations in `domain/routines.ts`; `db/routines.ts` has CRUD, `startRoutine` (weights from last session), `saveWorkoutAsRoutine`, `createRoutinesFromWorkouts` (latest workout per name). Routine editor edits via a rw transaction like `mutate()`.
+- Phase 11: Dexie v2 adds `restDays` and `plan` (one-off routine per date; null = none). `settings.schedule` = routine id per weekday, Sunday first. Pure helpers in `domain/calendar.ts`, reads/writes in `db/schedule.ts`. Home = LevelBadge (flame = day streak) + WeekStrip (scroll-snap pages, selection follows the visible week) + DayCard. Any transaction that calls `loadGame` must include `d.restDays`. Backup is version 2 (restDays, plans optional so v1 files still restore).

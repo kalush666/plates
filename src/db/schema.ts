@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { DraftWorkout } from '../domain/logger'
-import type { Exercise, Settings, Template, Unlock, Workout, WorkoutSet } from '../domain/types'
+import type { Exercise, Plan, RestDay, Settings, Template, Unlock, Workout, WorkoutSet } from '../domain/types'
 
 /** Single-row table holding the in-progress workout so it survives reloads. */
 export interface Draft extends DraftWorkout {
@@ -17,6 +17,8 @@ export class PlatesDB extends Dexie {
   settings!: EntityTable<Settings & { id: 'main' }, 'id'>
   unlocks!: EntityTable<Unlock, 'achievementId'>
   draft!: EntityTable<Draft, 'id'>
+  restDays!: EntityTable<RestDay, 'date'>
+  plan!: EntityTable<Plan, 'date'>
 
   constructor(name = 'plates') {
     super(name)
@@ -29,6 +31,7 @@ export class PlatesDB extends Dexie {
       unlocks: 'achievementId',
       draft: 'id',
     })
+    this.version(2).stores({ restDays: 'date', plan: 'date' })
   }
 }
 

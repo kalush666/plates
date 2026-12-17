@@ -1,7 +1,7 @@
-import type { Exercise, Settings, Template, Unlock, Workout, WorkoutSet } from './types'
+import type { Exercise, Plan, RestDay, Settings, Template, Unlock, Workout, WorkoutSet } from './types'
 import { toDisplay } from './units'
 
-export const BACKUP_VERSION = 1
+export const BACKUP_VERSION = 2
 export class BackupError extends Error {}
 
 export interface BackupData {
@@ -11,6 +11,9 @@ export interface BackupData {
   templates: Template[]
   unlocks: Unlock[]
   settings?: Settings
+  /** Added in backup version 2. */
+  restDays?: RestDay[]
+  plans?: Plan[]
 }
 
 export function encodeBackup(data: BackupData, now: number): string {
@@ -43,11 +46,12 @@ export function decodeBackup(text: string): BackupData {
   if (o.settings !== undefined && !(isObj(o.settings) && ['kg', 'lb'].includes(o.settings.unit as string) && nbr(o.settings.weeklyGoal) && nbr(o.settings.restDefaultSec))) {
     throw new BackupError('The backup is damaged (settings).')
   }
+  for (const key of ['restDays', 'plans']) if (o[key] !== undefined) list(o, key, (r) => str(r.date))
   const wIds = new Set((o.workouts as Workout[]).map((w) => w.id))
   if (!(o.sets as WorkoutSet[]).every((s) => wIds.has(s.workoutId))) throw new BackupError('The backup is damaged (sets without a workout).')
 
-  const { exercises, workouts, sets, templates, unlocks, settings } = o as unknown as BackupData
-  return { exercises, workouts, sets, templates, unlocks, ...(settings ? { settings } : {}) }
+  const { exercises, workouts, sets, templates, unlocks, settings, restDays, plans } = o as unknown as BackupData
+  return { exercises, workouts, sets, templates, unlocks, ...(settings ? { settings } : {}), ...(restDays ? { restDays } : {}), ...(plans ? { plans } : {}) }
 }
 
 // --- Strong-format CSV export -------------------------------------------------------------------

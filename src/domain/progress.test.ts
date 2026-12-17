@@ -33,11 +33,11 @@ describe('exerciseSeries', () => {
 })
 
 describe('weeklyCounts', () => {
-  const at = (d: number, h = 12) => new Date(2025, 0, d, h).getTime() // 2025-01-06 is a Monday
-  it('returns N weeks ending this week, zero-filled, Mon-Sun', () => {
-    const out = weeklyCounts([at(6), at(12, 23), at(13, 0), at(27)], 4, at(29))
+  const at = (d: number, h = 12) => new Date(2025, 0, d, h).getTime() // 2025-01-05 is a Sunday
+  it('returns N weeks ending this week, zero-filled, Sun-Sat', () => {
+    const out = weeklyCounts([at(5), at(11, 23), at(12, 0), at(26)], 4, at(28))
     expect(out.map((p) => p.v)).toEqual([2, 1, 0, 1])
-    expect(out[3].t).toBe(new Date(2025, 0, 27).getTime())
+    expect(out[3].t).toBe(new Date(2025, 0, 26).getTime())
   })
 })
 

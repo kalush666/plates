@@ -4,7 +4,7 @@ import { analyze, summarize } from './game'
 import { levelFor, xpForLevel } from './level'
 import { findPrs } from './pr'
 import { exerciseId } from './seedExercises'
-import { computeStreak, weekStart } from './streak'
+import { computeStreak, dayKey, weekStart } from './streak'
 import type { Exercise, Workout, WorkoutSet } from './types'
 import { setXp } from './xp'
 
@@ -110,41 +110,58 @@ describe('pr', () => {
 
 // Local-time helper so the tests hold in any timezone.
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min).getTime()
-// 2025-01-06 is a Monday.
-const wkOf = (week: number, day = 0) => at(2025, 1, 6 + week * 7 + day)
+// 2025-01-05 is a Sunday.
+const day = (n: number, h = 12) => at(2025, 1, 5 + n, h)
+const key = (n: number) => dayKey(day(n))
+const wkOf = (week: number, d = 0) => at(2025, 1, 5 + week * 7 + d)
 
-describe('streak', () => {
-  it('Sunday 23:59 and Monday 00:00 are different weeks', () => {
-    expect(weekStart(at(2025, 1, 12, 23, 59))).toBe(at(2025, 1, 6, 0))
-    expect(weekStart(at(2025, 1, 13, 0, 0))).toBe(at(2025, 1, 13, 0))
+describe('day streak', () => {
+  it('weeks run Sunday to Saturday: Saturday 23:59 and Sunday 00:00 are different weeks', () => {
+    expect(weekStart(at(2025, 1, 11, 23, 59))).toBe(at(2025, 1, 5, 0))
+    expect(weekStart(at(2025, 1, 12, 0, 0))).toBe(at(2025, 1, 12, 0))
   })
-  it('counts weeks where the goal is met', () => {
-    const s = computeStreak([wkOf(0), wkOf(0, 1), wkOf(1), wkOf(1, 2)], 2, wkOf(2))
+  it('counts consecutive days with a workout', () => {
+    const s = computeStreak([day(0), day(1), day(2)], [], 3, day(2, 20))
+    expect(s.current).toBe(3)
+    expect(s.longest).toBe(3)
+    expect(s.todayCounted).toBe(true)
+  })
+  it('rest days extend the streak', () => {
+    const s = computeStreak([day(0), day(2)], [key(1)], 3, day(2, 20))
+    expect(s.current).toBe(3)
+  })
+  it('a past day with neither resets the run, and longest is kept', () => {
+    const s = computeStreak([day(0), day(1), day(2), day(4)], [], 3, day(4, 20))
+    expect(s.current).toBe(1)
+    expect(s.longest).toBe(3)
+  })
+  it('today is never a miss: an uncounted today keeps yesterday\'s run', () => {
+    const s = computeStreak([day(0), day(1)], [], 3, day(2, 8))
+    expect(s.current).toBe(2)
+    expect(s.todayCounted).toBe(false)
+  })
+  it('two uncounted days in a row end the streak', () => {
+    expect(computeStreak([day(0), day(1)], [], 3, day(3, 8)).current).toBe(0)
+  })
+  it('rest day today counts; future rest days are ignored', () => {
+    const s = computeStreak([day(0)], [key(1), key(5)], 3, day(1, 9))
     expect(s.current).toBe(2)
     expect(s.longest).toBe(2)
   })
-  it('a week below goal with no freeze resets', () => {
-    const s = computeStreak([wkOf(0), wkOf(0, 1), wkOf(1), wkOf(2), wkOf(2, 1)], 2, wkOf(3))
-    expect(s.current).toBe(1)
-    expect(s.longest).toBe(1)
+  it('two workouts on one day count once', () => {
+    expect(computeStreak([day(0, 8), day(0, 18)], [], 3, day(0, 20)).current).toBe(1)
   })
-  it('earns a freeze on the 4th counted week and spends it on a miss', () => {
-    const met = [0, 1, 2, 3].flatMap((i) => [wkOf(i), wkOf(i, 1)])
-    expect(computeStreak(met, 2, wkOf(4)).freezes).toBe(1)
-    // week 4 missed, week 5 met
-    const withMiss = [...met, wkOf(5), wkOf(5, 1)]
-    const s = computeStreak(withMiss, 2, wkOf(6))
-    expect(s.freezes).toBe(0)
-    expect(s.current).toBe(5) // freeze bridged week 4
-  })
-  it('the current unfinished week is not a miss', () => {
-    const s = computeStreak([wkOf(0), wkOf(0, 1), wkOf(1)], 2, wkOf(1, 3))
-    expect(s.current).toBe(1)
-    expect(s.doneThisWeek).toBe(1)
+  it('weekly goal progress for this week only', () => {
+    const s = computeStreak([day(-1), day(0), day(2)], [], 3, day(3))
+    expect(s.doneThisWeek).toBe(2)
     expect(s.remainingThisWeek).toBe(1)
   })
   it('no workouts', () => {
-    expect(computeStreak([], 3, wkOf(0)).current).toBe(0)
+    expect(computeStreak([], [], 3, day(0)).current).toBe(0)
+  })
+  it('survives a DST change', () => {
+    const d = (m: number, dd: number) => at(2025, m, dd)
+    expect(computeStreak([d(3, 8), d(3, 9), d(3, 10), d(3, 11)], [], 3, at(2025, 3, 11, 20)).current).toBe(4)
   })
 })
 
@@ -157,7 +174,7 @@ const ach = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)!
 describe('achievements', () => {
   const thresholds: [string, keyof Stats, number][] = [
     ['first-workout', 'workouts', 1], ['workouts-10', 'workouts', 10], ['workouts-50', 'workouts', 50], ['workouts-100', 'workouts', 100],
-    ['streak-4', 'longestStreak', 4], ['streak-12', 'longestStreak', 12], ['streak-26', 'longestStreak', 26],
+    ['streak-7', 'longestStreak', 7], ['streak-30', 'longestStreak', 30], ['streak-100', 'longestStreak', 100],
     ['all-muscles', 'muscleGroupsInWeek', 11], ['ten-tonnes', 'maxWorkoutVolumeKg', 10_000],
     ['pr-1', 'prCount', 1], ['pr-10', 'prCount', 10], ['pr-50', 'prCount', 50],
     ['level-5', 'level', 5], ['level-10', 'level', 10], ['variety-10', 'distinctExercises', 10], ['variety-25', 'distinctExercises', 25],

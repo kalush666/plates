@@ -20,7 +20,7 @@ Source of truth for behavior. Short rules live in `CLAUDE.md`.
 See CLAUDE.md for formulas. Details:
 - Volume = weightKg * reps. Assisted: effective load = bodyweight - assist when bodyweight known, else 0 (sets still earn base XP).
 - Level from total XP: largest n with 100 * n^1.5 <= XP (level 0 below 100).
-- Streak weeks: Mon-Sun, local. Missed week consumes a freeze if available, else resets streak.
+- Day streak (see v2 section): a day counts with a workout or a rest day; weeks run Sun-Sat, local. Replaces the v1 weekly streak and freezes.
 - PR kinds: e1rm = w * (1 + reps/30), heaviest, repsAtWeight, workoutVolume. Warm-ups never count. A first-ever set of an exercise is not a PR.
 - Achievements: first workout; 10/50/100 workouts; 4/12/26-week streaks; bench 1x, squat 1.5x, deadlift 2x bodyweight (needs bodyweight); all muscle groups in one week; 10 t in one workout; plus ~10 more (PR counts, level milestones, variety, volume totals).
 
@@ -36,7 +36,7 @@ See CLAUDE.md tokens. Single column, left aligned, actions in bottom third, sets
 ## Test plan (Vitest, `src/domain/*.test.ts`)
 - xp: weighted cap at 25, bodyweight rule, warm-up = 0, bonuses.
 - level: boundaries at 100*n^1.5, progress fraction, level 0.
-- streak: goal met/missed, freeze earned at 4 and consumed, Monday-Sunday edges (Sunday 23:59 vs Monday 00:00), no-freeze reset.
+- streak: consecutive days, rest days, reset on a past empty day, today never a miss, future rest ignored, Sunday-Saturday week edges, DST.
 - pr: each PR kind, first set not PR, warm-ups ignored, ties are not PRs.
 - achievements: each threshold on/off by one; bodyweight-ratio skipped without bodyweight.
 - csv: Strong + Hevy by header name, reordered columns, quoted commas, unknown exercises, duration parsing.

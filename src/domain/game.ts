@@ -11,6 +11,8 @@ export interface GameInput {
   exercises: Exercise[]
   bodyweightKg?: number
   weeklyGoal: number
+  /** Days marked as rest (YYYY-MM-DD). They extend the day streak. */
+  restDays?: string[]
   now: number
 }
 
@@ -24,7 +26,7 @@ export interface GameState {
   stats: Stats
 }
 
-/** All game state is a pure function of the workout log. */
+/** All game state is a pure function of the workout log and rest days. */
 export function analyze(input: GameInput): GameState {
   const { workouts, sets, bodyweightKg } = input
   const ex = new Map(input.exercises.map((e) => [e.id, e]))
@@ -60,7 +62,7 @@ export function analyze(input: GameInput): GameState {
 
   const totalXp = [...xpByWorkout.values()].reduce((a, b) => a + b, 0)
   const level = levelFor(totalXp)
-  const streak = computeStreak(workouts.map((w) => w.startedAt), input.weeklyGoal, input.now)
+  const streak = computeStreak(workouts.map((w) => w.startedAt), input.restDays ?? [], input.weeklyGoal, input.now)
   const vols = [...wkVolume.values()]
   const stats: Stats = {
     workouts: workouts.length, longestStreak: streak.longest, level: level.level, prCount, bodyweightKg, heaviest,
