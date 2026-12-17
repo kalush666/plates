@@ -818,3 +818,4 @@ label.row.static.setting {
 .quest.got .bar > span { background: var(--green); }
 .quest .num-s { font: 600 1rem var(--font-num); flex: none; }
 .section .s { font: 400 0.875rem var(--font-body); margin-left: 6px; }
+.quest:not(.got) .icon { filter: grayscale(1); }
