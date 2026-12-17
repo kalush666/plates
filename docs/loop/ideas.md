@@ -17,7 +17,7 @@ STATUS: DONE (commit 76e16e0)
 - Effort: S. Risks: gyms differ (15 kg bars, 1.25 plates), so settings must be editable.
 
 ## 3. RPE (or reps in reserve) per set
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit 818550f)
 - Why: Autoregulation is common in strength training; the field already exists, only the UI is missing. Lets progress charts and suggestions use effort.
 - Changes: domain: none (rpe already in `updateSet`); csv import already may carry RPE. ui: optional RPE chip row (6 to 10) revealed from the set's long-press or a settings toggle so the compact row stays clean. Export in Strong CSV.
 - Effort: S. Risks: extra tap in the logging flow; keep it opt-in.

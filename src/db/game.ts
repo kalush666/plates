@@ -1,6 +1,6 @@
 import { analyze, summarize, type FinishSummary, type GameState } from '../domain/game'
 import { isDone, type DraftWorkout } from '../domain/logger'
-import { findPrs } from '../domain/pr'
+import { findPrs, type PrDetail, type PrResult } from '../domain/pr'
 import type { PrKind } from '../domain/types'
 import { db, getSettings, type PlatesDB } from './schema'
 
@@ -31,10 +31,9 @@ export async function finishWorkout(f: DraftWorkout, d: PlatesDB = db, clock = f
   })
 }
 
-/** Records the in-progress workout's done sets would set, for the "PR" badge on a row. */
-export async function draftPrs(draft: DraftWorkout, d: PlatesDB = db): Promise<Map<string, PrKind[]>> {
+async function draftPrResult(draft: DraftWorkout, d: PlatesDB): Promise<PrResult | undefined> {
   const done = draft.sets.filter(isDone)
-  if (!done.length) return new Map()
+  if (!done.length) return undefined
   const ids = [...new Set(done.map((s) => s.exerciseId))]
   const [history, exercises, settings] = await Promise.all([
     d.sets.where('exerciseId').anyOf(ids).toArray(), d.exercises.bulkGet(ids), getSettings(d),
@@ -42,5 +41,15 @@ export async function draftPrs(draft: DraftWorkout, d: PlatesDB = db): Promise<M
   const workouts = await d.workouts.bulkGet([...new Set(history.map((s) => s.workoutId))])
   const ex = new Map(exercises.flatMap((e) => (e ? [[e.id, e] as const] : [])))
   const known = workouts.flatMap((w) => (w ? [w] : []))
-  return findPrs([...known, draft.workout], [...history, ...done], ex, settings.bodyweightKg).sets
+  return findPrs([...known, draft.workout], [...history, ...done], ex, settings.bodyweightKg)
+}
+
+/** Records the in-progress workout's done sets would set, for the "PR" badge on a row. */
+export async function draftPrs(draft: DraftWorkout, d: PlatesDB = db): Promise<Map<string, PrKind[]>> {
+  return (await draftPrResult(draft, d))?.sets ?? new Map()
+}
+
+/** The same records with old and new values, for the PR note under a set. */
+export async function draftPrDetails(draft: DraftWorkout, d: PlatesDB = db): Promise<Map<string, PrDetail[]>> {
+  return (await draftPrResult(draft, d))?.details ?? new Map()
 }

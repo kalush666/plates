@@ -218,3 +218,31 @@ test('320px wide with 200% text: nothing scrolls sideways or is cut off', async 
     await page.getByRole('button', { name: 'Back to You' }).click()
   }
 })
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`record note, history with records and the finish records list pass the checks (${scheme})`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/')
+    for (const w of ['60', '65']) {
+      await page.getByRole('button', { name: 'Start workout' }).click()
+      await page.getByRole('button', { name: 'Add exercise' }).click()
+      await pickBench(page)
+      await page.getByLabel('Set 1 weight (kg)').fill(w)
+      await page.getByLabel('Set 1 reps').fill('5')
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+      if (w === '65') {
+        await expect(page.locator('.pr-note')).toBeVisible()
+        await page.waitForTimeout(2700) // pulse over
+        await screen(page, 'Workout with a record note')
+      }
+      await page.getByRole('button', { name: 'Finish' }).click()
+      if (w === '65') { await expect(page.getByText('Heaviest 60 → 65 kg')).toBeVisible(); await screen(page, 'Finish with records') }
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+    }
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Progress' }).click()
+    await page.getByRole('button', { name: 'History' }).click()
+    await expect(page.getByRole('dialog')).toContainText('PR')
+    await screen(page, 'History with PR pills')
+  })
+}

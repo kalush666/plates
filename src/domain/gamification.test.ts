@@ -233,6 +233,12 @@ describe('analyze + summarize', () => {
     const sum = summarize(before, after, 'w2', [s1, s2], new Set(['first-workout']))
     expect(sum.xp).toBe(263)
     expect(sum.prs.map((p) => p.exerciseId)).toEqual(['bench', 'bench'])
+    // each record carries the previous best, so the Finish screen can say "was -> now"
+    const set = sum.prs[0].details
+    expect(set.map((d) => d.kind)).toEqual(['e1rm', 'heaviest', 'repsAtWeight'])
+    expect(set[1]).toEqual({ kind: 'heaviest', before: 60, after: 65 })
+    expect(set[2]).toMatchObject({ before: 0, after: 5, weightKg: 65 })
+    expect(sum.prs[1]).toMatchObject({ kinds: 'volume', details: [{ kind: 'workoutVolume', before: 300, after: 325 }] })
     expect(sum.unlocked).toContain('pr-1')
     expect(sum.unlocked).not.toContain('first-workout')
     expect(sum.levelBefore).toBe(0)

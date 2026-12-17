@@ -213,7 +213,7 @@ test('workout: type weight and reps, and copy the previous session with one tap'
   await page.getByPlaceholder(/search/i).fill('bench press')
   await page.locator('.sheet .list button', { hasText: /bench press/i, hasNotText: /create/i }).first().click()
   await page.getByLabel('Set 1 weight (kg)').fill('0')
-  await page.getByRole('button', { name: /Copy previous: 62.5 kg for 7/ }).click()
+  await page.getByRole('button', { name: /Copy previous: 62.5×7 kg/ }).click()
   await expect(page.getByLabel('Set 1 weight (kg)')).toHaveValue('62.5')
   await expect(page.getByLabel('Set 1 reps')).toHaveValue('7')
 })
@@ -400,8 +400,33 @@ test('RPE is opt-in: off hides it, on adds a chip row per set that is saved and 
   await expect(page.getByRole('dialog')).toContainText('No history yet')
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Progress' }).click()
   await page.getByRole('button', { name: 'History' }).click()
   await expect(page.getByRole('dialog')).toContainText('@7')
+})
+
+test('personal record: pulse and note on the set, old and new values at Finish, none in a first workout', async ({ page }) => {
+  await page.goto('/')
+  const logBench = async (w: string) => {
+    await addBench(page)
+    await page.getByLabel('Set 1 weight (kg)').fill(w)
+    await page.getByLabel('Set 1 reps').fill('5')
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+  }
+  await logBench('60')
+  await expect(page.locator('.pr-note')).toHaveCount(0) // first workout: nothing to beat
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await logBench('65')
+  await expect(page.locator('.set-row.pr-burst')).toBeVisible()
+  await expect(page.locator('[aria-live=polite]').filter({ hasText: 'New personal record' })).toHaveCount(1)
+  await expect(page.locator('.pr-note')).toContainText('Heaviest 60 → 65 kg')
+  await expect(page.locator('.set-row.pr-burst')).toHaveCount(0, { timeout: 5000 }) // the pulse is short; the note stays
+  await expect(page.locator('.pr-note')).toBeVisible()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
+  await expect(page.getByText('Heaviest 60 → 65 kg')).toBeVisible()
 })

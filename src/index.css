@@ -720,3 +720,11 @@ label.row.static.setting {
 .switch[aria-checked='true'] .track { background: var(--blue); border-color: var(--blue); }
 .switch[aria-checked='true'] .knob { background: #fff; transform: translateX(20px); }
 @media (prefers-reduced-motion: reduce) { .switch .knob { transition: none; } }
+
+/* Personal record: note under the set, and a short pulse on the tap that set it */
+.set-row .pr-note { grid-column: 1 / -1; padding: 0 0 6px 44px; font-size: 0.8125rem; color: var(--fg); }
+.set-row.pr-burst { animation: pr-flash 1.4s ease-out; }
+.set-row.pr-burst .set-no::after { animation: pr-pop 0.5s ease-out; }
+@keyframes pr-flash { 0% { background: var(--yellow); } 100% { background: var(--green-soft); } }
+@keyframes pr-pop { 0% { transform: scale(1.8); } 60% { transform: scale(0.95); } 100% { transform: scale(1); } }
+.set-row.done .prev { color: var(--fg); }

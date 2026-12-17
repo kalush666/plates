@@ -159,3 +159,6 @@ Sheet (`ui/ExerciseHistory.tsx`, lazy-loaded so uPlot only loads on open) with r
 
 ### RPE per set (idea 3)
 Off by default; Settings > "Log effort (RPE)" (a switch). When on, every working set gets a second line under its row: chips 6 to 10, tap again to clear (`domain/logger.ts` `setRpe`, stored in the existing `WorkoutSet.rpe`). Warm-ups have none. RPE shows as `@8` in exercise history and goes out in the Strong CSV export (column RPE) and in backups; imports already carried it. XP, PRs and charts ignore it.
+
+### Personal-record celebration (idea 4)
+Tapping Done on a set that breaks a record (only that tap triggers it; reloads never replay it): the row flashes plate yellow for 1.4 s and the PR tag pops, a two-note chime plays (if audio was unlocked by the tap; no vibration on iOS PWAs), and a polite live region announces "New personal record. Heaviest 60 → 65 kg". The row keeps a note with old and new values ("Heaviest 60 → 65 kg · Est. 1RM ...") and the yellow PR tag. Reduced motion removes the flash and pop (global rule); the note still shows. The Finish summary lists each record with its previous best. Pure: `domain/pr.ts` `findPrs` now returns `details` (kind, before, after) and `volumeDetail`; `domain/prText.ts` `describePr` formats a line in the display unit; `db/game.ts` `draftPrDetails`.

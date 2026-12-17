@@ -1,6 +1,6 @@
 import { ACHIEVEMENTS, type Stats } from './achievements'
 import { levelFor, type LevelInfo } from './level'
-import { findPrs, type PrResult } from './pr'
+import { findPrs, type PrDetail, type PrResult } from './pr'
 import { computeStreak, weekStart, type StreakInfo } from './streak'
 import type { Exercise, PrKind, Workout, WorkoutSet } from './types'
 import { PR_BONUS, WORKOUT_BONUS, effectiveLoad, setXp, volume } from './xp'
@@ -76,7 +76,7 @@ export function analyze(input: GameInput): GameState {
 export interface FinishSummary {
   workoutId: string
   xp: number
-  prs: { exerciseId: string; kinds: PrKind[] | 'volume' }[]
+  prs: { exerciseId: string; kinds: PrKind[] | 'volume'; /** Old and new values per record. */ details: PrDetail[] }[]
   levelBefore: number
   levelAfter: number
   unlocked: string[]
@@ -88,11 +88,11 @@ export function summarize(before: GameState, after: GameState, workoutId: string
   const mine = sets.filter((s) => s.workoutId === workoutId)
   for (const s of mine) {
     const kinds = after.prs.sets.get(s.id)
-    if (kinds) prs.push({ exerciseId: s.exerciseId, kinds })
+    if (kinds) prs.push({ exerciseId: s.exerciseId, kinds, details: after.prs.details.get(s.id) ?? [] })
   }
   for (const key of after.prs.volume) {
     const [wid, exerciseId] = key.split(':')
-    if (wid === workoutId) prs.push({ exerciseId, kinds: 'volume' })
+    if (wid === workoutId) prs.push({ exerciseId, kinds: 'volume', details: [after.prs.volumeDetail.get(key)!] })
   }
   return {
     workoutId, prs,

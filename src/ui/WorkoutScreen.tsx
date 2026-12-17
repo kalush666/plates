@@ -5,13 +5,15 @@ import {
   type DraftWorkout,
 } from '../domain/logger'
 import type { WorkoutSet } from '../domain/types'
-import { draftPrs, finishWorkout } from '../db/game'
+import { draftPrDetails, finishWorkout } from '../db/game'
+import { describePr } from '../domain/prText'
+import type { PrDetail } from '../domain/pr'
 import { clearDraft, getDraft, lastSeed, lastSets, saveDraft } from '../db/repo'
 import type { FinishSummary } from '../domain/game'
 import type { Exercise } from '../domain/types'
 import { DEFAULT_SETTINGS, db, getSettings } from '../db/schema'
 import { fmtWeight, toDisplay, toKg, type Unit } from '../domain/units'
-import { unlockAudio } from './beep'
+import { chime, unlockAudio } from './beep'
 import { ExerciseThumb } from './ExerciseThumb'
 import { Glyph } from './icons'
 import { RestTimer } from './RestTimer'
@@ -28,7 +30,8 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   const offerUndo = useUndo()
   useWakeLock()
   const library = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e])), [], new Map<string, Exercise>())
-  const prs = useLiveQuery(() => draftPrs(draft), [draft], new Map())
+  const prs = useLiveQuery(() => draftPrDetails(draft), [draft], new Map<string, PrDetail[]>())
+  const [burst, setBurst] = useState<{ id: string; text: string }>()
   const settings = useLiveQuery(getSettings, [], DEFAULT_SETTINGS)
   const { unit } = settings
   const [plates, setPlates] = useState<number>()
@@ -61,6 +64,14 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
       const next = toggleDone(d, setId, stamp)
       return was && !isDone(was) ? startRest(next, now, restDefaultSec) : next
     })
+    // A tap that makes the set a record: pulse the row, chime, and announce it.
+    const cur = await getDraft()
+    const hit = cur && isDone(cur.sets.find((s) => s.id === setId) ?? { completedAt: 0 } as WorkoutSet) ? (await draftPrDetails(cur)).get(setId) : undefined
+    if (hit?.length) {
+      chime()
+      setBurst({ id: setId, text: `New personal record. ${hit.map((h) => describePr(h, unit)).join('. ')}` })
+      window.setTimeout(() => setBurst((b) => (b?.id === setId ? undefined : b)), 2500)
+    }
   }
 
   const pick = async (exerciseId: string) => {
@@ -151,7 +162,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
               {!collapsed && <ExerciseSets
                 exId={exId} kind={ex?.kind} unit={unit} sets={sets} prs={prs}
                 onPatch={(id, patch) => mutate((d) => updateSet(d, id, patch))}
-                onToggle={toggle} onRemove={remove} onAdd={() => pick(exId)} showRpe={!!settings.showRpe}
+                onToggle={toggle} onRemove={remove} onAdd={() => pick(exId)} showRpe={!!settings.showRpe} burstId={burst?.id}
                 onRpe={(id, v) => mutate((d) => setRpe(d, id, v))}
               />}
             </section>
@@ -171,6 +182,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
       <footer className="actions">
         <button className="btn wide" onClick={() => setPicking(true)}><Glyph name="plus" size={18} />Add exercise</button>
       </footer>
+      <div className="sr-only" aria-live="polite">{burst?.text}</div>
       {history && <ExerciseHistorySheet exerciseId={history} onClose={() => setHistory(undefined)} />}
       {plates !== undefined && <PlateCalculator unit={unit} kit={kitFor(settings.plateKit, unit)} initial={plates} onClose={() => setPlates(undefined)} />}
       {picking && <ExercisePicker onPick={pick} onClose={() => setPicking(false)} />}
@@ -189,8 +201,8 @@ const RPE_VALUES = [6, 7, 8, 9, 10]
 type Patch = Partial<Pick<WorkoutSet, 'weightKg' | 'reps' | 'isWarmup'>>
 
 /** Set rows for one exercise: Previous (tap to copy), typed weight and reps, and the check. */
-function ExerciseSets({ exId, kind, unit, sets, prs, showRpe, onRpe, onPatch, onToggle, onRemove, onAdd }: {
-  exId: string; kind?: Exercise['kind']; unit: Unit; sets: WorkoutSet[]; prs: Map<string, unknown>; showRpe: boolean; onRpe: (id: string, rpe: number | undefined) => void
+function ExerciseSets({ exId, kind, unit, sets, prs, burstId, showRpe, onRpe, onPatch, onToggle, onRemove, onAdd }: {
+  exId: string; kind?: Exercise['kind']; unit: Unit; sets: WorkoutSet[]; prs: Map<string, PrDetail[]>; burstId?: string; showRpe: boolean; onRpe: (id: string, rpe: number | undefined) => void
   onPatch: (id: string, patch: Patch) => void; onToggle: (id: string) => void; onRemove: (id: string) => void; onAdd: () => void
 }) {
   const prev = useLiveQuery(() => lastSets(exId), [exId], [])
@@ -202,13 +214,13 @@ function ExerciseSets({ exId, kind, unit, sets, prs, showRpe, onRpe, onPatch, on
       {sets.map((s, i) => {
         const p = prev[slot.get(s.id) ?? -1]
         return (
-          <div key={s.id} className={`set-row${isDone(s) ? ' done' : ''}${prs.has(s.id) ? ' has-pr' : ''}`}>
+          <div key={s.id} className={`set-row${isDone(s) ? ' done' : ''}${prs.has(s.id) ? ' has-pr' : ''}${burstId === s.id ? ' pr-burst' : ''}`}>
             <button
               className="set-no num" aria-pressed={s.isWarmup}
               aria-label={`Set ${i + 1}${s.isWarmup ? ', warm-up' : ''}. Tap to toggle warm-up`}
               onClick={() => onPatch(s.id, { isWarmup: !s.isWarmup })}
             >{s.isWarmup ? 'W' : i + 1}</button>
-            <button className="prev muted" disabled={!p} aria-label={p ? `Copy previous: ${fmtWeight(p.weightKg, unit)} for ${p.reps}` : 'No previous'} onClick={() => p && onPatch(s.id, { weightKg: p.weightKg, reps: p.reps })}>
+            <button className="prev muted" disabled={!p} aria-label={p ? `Copy previous: ${toDisplay(p.weightKg, unit)}×${p.reps} ${unit}` : 'No previous'} onClick={() => p && onPatch(s.id, { weightKg: p.weightKg, reps: p.reps })}>
               {p ? `${toDisplay(p.weightKg, unit)}×${p.reps}` : '–'}
             </button>
             <NumField value={toDisplay(s.weightKg, unit)} label={`Set ${i + 1} weight (${unit})`} decimal max={toDisplay(MAX_WEIGHT, unit)} blankZero={(kind ?? 'weighted') === 'weighted'} placeholder={unit} onCommit={(n) => onPatch(s.id, { weightKg: toKg(n, unit) })} />
@@ -217,6 +229,7 @@ function ExerciseSets({ exId, kind, unit, sets, prs, showRpe, onRpe, onPatch, on
               <Glyph name="check" />
             </button>
             <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => onRemove(s.id)}><Glyph name="x" /></button>
+            {prs.has(s.id) && <span className="pr-note">{prs.get(s.id)!.map((h) => describePr(h, unit)).join(' · ')}</span>}
             {showRpe && !s.isWarmup && (
               <span className="rpe-row" role="group" aria-label={`Set ${i + 1} effort (RPE)`}>
                 <span className="rpe-label" aria-hidden="true">RPE</span>

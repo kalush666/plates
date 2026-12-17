@@ -6,6 +6,7 @@ import type { FinishSummary as Summary } from '../domain/game'
 import type { PrKind } from '../domain/types'
 import { db, getSettings } from '../db/schema'
 import { toDisplay } from '../domain/units'
+import { describePr } from '../domain/prText'
 import { Barbell } from './Barbell'
 import { Icon } from './icons'
 
@@ -20,6 +21,7 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
     return { mins, sets: sets.length, vol: Math.round(toDisplay(vol, settings.unit)), unit: settings.unit }
   }, [summary.workoutId])
   const [saved, setSaved] = useState(false)
+  const unit = totals?.unit ?? 'kg'
   const leveledUp = summary.levelAfter > summary.levelBefore
   return (
     <div className="app">
@@ -46,7 +48,9 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
               {summary.prs.map((p, i) => (
                 <li key={i} className="row static">
                   <span className="stack"><span className="t">{names.get(p.exerciseId) ?? 'Exercise'}</span>
-                    <span className="muted s">{p.kinds === 'volume' ? 'Best workout volume' : p.kinds.map((k) => KIND_LABEL[k]).join(', ')}</span></span>
+                    {p.details.length > 0
+                      ? p.details.map((d, j) => <span key={j} className="muted s">{describePr(d, unit)}</span>)
+                      : <span className="muted s">{p.kinds === 'volume' ? 'Best workout volume' : p.kinds.map((k) => KIND_LABEL[k]).join(', ')}</span>}</span>
                   <span className="pr-pill">PR</span>
                 </li>
               ))}
