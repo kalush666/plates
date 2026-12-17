@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MEDALS, QUEST_POOL, medalsEarned, newlyDone, questIdsFor, questReport, questWeek } from './quests'
+import { MEDALS, medalDates, QUEST_POOL, medalsEarned, newlyDone, questIdsFor, questReport, questWeek } from './quests'
 import type { GameInput } from './game'
 import type { Exercise, Workout, WorkoutSet } from './types'
 
@@ -62,6 +62,15 @@ describe('questReport', () => {
     const r = questReport(base({ workouts, sets: workouts.map((x, i) => st(`s${i}`, x.id, 'a')) }))
     expect(r.stats.goalRun).toBe(4) // the weeks of 11-22, 11-29, 12-06 and 12-13
     expect(medalsEarned(r.stats)).toContain('medal-goal-4')
+  })
+  it('dates each medal from the log: end of the week it was first reached, capped at today', () => {
+    const w = (id: string, y: number, m: number, d: number) => wk(id, at(y, m, d))
+    const workouts = [w('a1', 2026, 11, 2), w('a2', 2026, 11, 3), w('b1', 2026, 12, 14), w('b2', 2026, 12, 15)]
+    const r = questReport(base({ workouts, sets: workouts.map((x, i) => st(`s${i}`, x.id, 'a')) }))
+    const dates = medalDates(r.weeks, '2026-12-17')
+    expect(dates.get('medal-quest-1')).toBe('2026-11-07') // first week with a done quest
+    expect(dates.get('medal-quest-50')).toBeUndefined() // not earned
+    for (const id of medalsEarned(r.stats)) expect(dates.get(id)! <= '2026-12-17').toBe(true)
   })
   it('new exercises count in the week they were first lifted, and PRs count by workout week', () => {
     const r = questReport(base({

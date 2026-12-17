@@ -105,14 +105,32 @@ export function questReport(input: GameInput): QuestReport {
     const f = facts.get(k)
     weeks.push(questWeek(k, f ? { ...f, muscles: f._m.size, exercises: f._e.size } : { workouts: 0, sets: 0, muscles: 0, exercises: 0, newExercises: 0, prs: 0 }, input.weeklyGoal))
   }
+  return { weeks, current: weeks[weeks.length - 1], stats: statsOf(weeks) }
+}
+
+/** Quest totals over some weeks (oldest first). */
+export function statsOf(weeks: QuestWeek[]): QuestStats {
   let run = 0, goalRun = 0
   for (const w of weeks) { run = w.quests[0].done ? run + 1 : 0; goalRun = Math.max(goalRun, run) }
-  const stats: QuestStats = {
+  return {
     questsDone: weeks.reduce((n, w) => n + w.quests.filter((q) => q.done).length, 0),
     perfectWeeks: weeks.filter((w) => w.perfect).length,
     goalRun,
   }
-  return { weeks, current: weeks[weeks.length - 1], stats }
+}
+
+/**
+ * Day each earned medal was first reached, from the log: the last day of the first week whose history passes the
+ * medal's test (capped at `today`, a day key). Medals not earned are left out.
+ */
+export function medalDates(weeks: QuestWeek[], today: string): Map<string, string> {
+  const out = new Map<string, string>()
+  for (let i = 0; i < weeks.length; i++) {
+    const stats = statsOf(weeks.slice(0, i + 1))
+    const end = addDays(weeks[i].start, 6)
+    for (const m of MEDALS) if (!out.has(m.id) && m.test(stats)) out.set(m.id, end < today ? end : today)
+  }
+  return out
 }
 
 /** Quests that are done in `after` but were not in `before` (same week and quest), for the Finish summary. */

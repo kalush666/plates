@@ -1,21 +1,25 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect } from 'react'
-import { MEDALS } from '../domain/quests'
-import { addDays } from '../domain/streak'
+import { useEffect, useState } from 'react'
+import { MEDALS, medalDates } from '../domain/quests'
+import { addDays, dayKey } from '../domain/streak'
 import { loadQuests, syncMedals } from '../db/quests'
 import { db } from '../db/schema'
 import { Glyph, Icon } from './icons'
 
+/** Same short date as the rest of the app ("Thu, Dec 17"). */
+const shortDate = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 const day = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 
 /** You > Quests and medals: this week's three quests, then the permanent medals. */
 export function Quests() {
+  const [today] = useState(() => dayKey(Date.now()))
   const report = useLiveQuery(async () => { await Promise.all([db.workouts.count(), db.sets.count(), db.settings.count()]); return loadQuests() }, [])
-  const unlocks = useLiveQuery(async () => new Map((await db.unlocks.toArray()).map((u) => [u.achievementId, u.unlockedAt])), [], new Map<string, number>())
   // Record medals that are already earned, so the Finish screen only celebrates new ones.
   useEffect(() => { void syncMedals() }, [report?.stats.questsDone])
   if (!report) return null
   const { current, stats } = report
+  // Earned dates come from the log (the week a medal was first reached), not from when the screen first saw it.
+  const earned = medalDates(report.weeks, today)
   return (
     <>
       <h2 className="section first">This week <span className="muted s">{day(current.start)} to {day(addDays(current.start, 6))}</span></h2>
@@ -38,12 +42,12 @@ export function Quests() {
       <ul className="list flat">
         {MEDALS.map((m) => {
           const got = m.test(stats)
-          const at = unlocks.get(m.id)
+          const at = earned.get(m.id)
           return (
             <li key={m.id} className={`row static ach${got ? ' got' : ''}`}>
               <Icon name="medal" size={24} />
               <span className="stack grow"><span className="t">{m.name}</span><span className="muted s">{m.description}</span></span>
-              {got ? <span className="muted">{at ? new Date(at).toLocaleDateString() : ''}</span> : <span className="muted lock"><Glyph name="lock" size={16} /><span>Locked</span></span>}
+              {got ? <span className="muted">{at ? shortDate(at) : ''}</span> : <span className="muted lock"><Glyph name="lock" size={16} /><span>Locked</span></span>}
             </li>
           )
         })}

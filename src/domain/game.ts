@@ -79,6 +79,8 @@ export interface FinishSummary {
   prs: { exerciseId: string; kinds: PrKind[] | 'volume'; /** Old and new values per record. */ details: PrDetail[] }[]
   levelBefore: number
   levelAfter: number
+  /** Progress inside the new level, for the bar on the Finish screen. */
+  levelProgress?: { into: number; span: number; fraction: number }
   unlocked: string[]
   /** Weekly quests this workout completed, and medals it earned. Added by `finishWorkout`. */
   quests?: { id: string; title: string }[]
@@ -101,6 +103,7 @@ export function summarize(before: GameState, after: GameState, workoutId: string
     workoutId, prs,
     xp: after.xpByWorkout.get(workoutId) ?? 0,
     levelBefore: before.level.level, levelAfter: after.level.level,
+    levelProgress: { into: after.level.into, span: after.level.span, fraction: after.level.fraction },
     unlocked: ACHIEVEMENTS.filter((a) => a.test(after.stats) && !alreadyUnlocked.has(a.id)).map((a) => a.id),
   }
 }

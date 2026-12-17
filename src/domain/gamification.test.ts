@@ -243,5 +243,7 @@ describe('analyze + summarize', () => {
     expect(sum.unlocked).not.toContain('first-workout')
     expect(sum.levelBefore).toBe(0)
     expect(sum.levelAfter).toBe(2) // 326 XP >= 283
+    // the Finish bar shows real progress inside the level (43 of 237 XP), not a full bar
+    expect(sum.levelProgress).toEqual({ into: 43, span: 237, fraction: 43 / 237 })
   })
 })

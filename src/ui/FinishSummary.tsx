@@ -39,7 +39,8 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
         {leveledUp && (
           <section>
             <h2 className="section">Level {summary.levelAfter}</h2>
-            <Barbell fraction={1} slideIn />
+            {summary.levelProgress && <p className="muted s">{summary.levelProgress.into} / {summary.levelProgress.span} XP to level {summary.levelAfter + 1}</p>}
+            <Barbell fraction={summary.levelProgress?.fraction ?? 1} slideIn />
           </section>
         )}
         {summary.prs.length > 0 && (
