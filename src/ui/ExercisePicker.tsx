@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createCustomExercise } from '../db/seed'
 import { db } from '../db/schema'
 import { groupByLetter, recentExercises, searchExercises, validateCustomName } from '../domain/exercises'
 import { EQUIPMENT, MUSCLE_GROUPS } from '../domain/seedExercises'
 import type { ExerciseKind } from '../domain/types'
+import { ExerciseThumb } from './ExerciseThumb'
 
 const equipmentOf = (list: { equipment: string }[]) => [...new Set(list.map((e) => e.equipment))].sort()
 const KINDS: ExerciseKind[] = ['weighted', 'bodyweight', 'assisted']
@@ -13,6 +14,11 @@ export function ExercisePicker({ onPick, onClose }: { onPick: (id: string) => vo
   const [q, setQ] = useState('')
   const [muscle, setMuscle] = useState<string | undefined>()
   const [equipment, setEquipment] = useState<string | undefined>()
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
   const [creating, setCreating] = useState(false)
   const all = useLiveQuery(() => db.exercises.toArray(), [], [])
   const usage = useLiveQuery(async () => (await db.sets.orderBy('completedAt').reverse().limit(200).toArray()).map((s) => s.exerciseId), [], [] as string[])
@@ -22,7 +28,7 @@ export function ExercisePicker({ onPick, onClose }: { onPick: (id: string) => vo
   const row = (e: (typeof all)[number]) => (
     <li key={e.id}>
       <button className="row" onClick={() => onPick(e.id)}>
-        <span>{e.name}{e.isCustom && <span className="muted"> · custom</span>}</span>
+        <span className="row-label"><ExerciseThumb exercise={e} /><span>{e.name}{e.isCustom && <span className="muted"> · custom</span>}</span></span>
         <span className="muted">{e.muscleGroups[0]}</span>
       </button>
     </li>

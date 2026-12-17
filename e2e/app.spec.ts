@@ -148,9 +148,14 @@ test('workout shows a running clock and keeps notes across a reload', async ({ p
   await expect(page.getByRole('timer', { name: 'Workout time' })).toHaveText(/^0:00:\d\d$/)
   await page.getByLabel('Workout notes').fill('Felt strong')
   await expect(page.getByLabel('Workout notes')).toHaveValue('Felt strong')
-  await page.getByRole('button', { name: 'Add exercise' }).click() // forces a later write after the notes write
-  await page.getByRole('dialog').getByRole('button', { name: 'All muscles' }).waitFor()
-  await page.keyboard.press('Escape')
+  // Reload only once the write has reached IndexedDB.
+  await expect.poll(() => page.evaluate(() => new Promise<string>((resolve) => {
+    const open = indexedDB.open('plates')
+    open.onsuccess = () => {
+      const get = open.result.transaction('draft').objectStore('draft').get('current')
+      get.onsuccess = () => { open.result.close(); resolve(get.result?.workout?.notes ?? '') }
+    }
+  }))).toBe('Felt strong')
   await page.reload()
   await expect(page.getByLabel('Workout notes')).toHaveValue('Felt strong')
 })
@@ -160,7 +165,7 @@ test('picker: equipment filter narrows the list, recents show after a workout', 
   await page.getByRole('button', { name: 'Start workout' }).click()
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByRole('group', { name: 'Filter by equipment' }).getByRole('button', { name: 'kettlebell' }).click()
-  await expect(page.getByRole('dialog').getByText('Kettlebell swing')).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('Kettlebell swing').first()).toBeVisible()
   await expect(page.getByRole('dialog').getByText('Bench press')).toHaveCount(0)
   await page.getByRole('group', { name: 'Filter by equipment' }).getByRole('button', { name: 'All equipment' }).click()
   await page.getByPlaceholder(/search/i).fill('bench press')
@@ -171,4 +176,22 @@ test('picker: equipment filter narrows the list, recents show after a workout', 
   await page.getByRole('button', { name: 'Start workout' }).click()
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await expect(page.getByRole('dialog').getByText('Recent')).toBeVisible()
+})
+
+test('library: a large catalogue is searchable, with icons, and credits are listed', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByPlaceholder(/search/i).fill('pallof')
+  const row = page.locator('.sheet .list button', { hasText: /pallof press/i, hasNotText: /create/i }).first()
+  await expect(row).toBeVisible()
+  await expect(row.locator('.thumb')).toBeVisible()
+  await page.getByPlaceholder(/search/i).fill('bench press')
+  await expect(page.locator('.sheet .thumb img').first()).toBeVisible() // a licensed photo
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Discard' }).click()
+  await page.getByRole('button', { name: 'You' }).click()
+  await page.getByRole('button', { name: 'Credits' }).click()
+  await expect(page.getByText('free-exercise-db')).toBeVisible()
+  await expect(page.getByText('Everkinetic').first()).toBeVisible()
 })

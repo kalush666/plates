@@ -13,6 +13,7 @@ const PATHS: Record<string, ReactNode> = {
   trophy: <><path d="M7 3h10v6a5 5 0 0 1-10 0z" fill={C.yellow} /><rect x="10.5" y="13" width="3" height="4" fill={C.yellow} /><rect x="7" y="17" width="10" height="4" rx="1.5" fill={C.yellow} /></>,
   flame: <path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-7 1 1 2 2 2 3 1-2 1-5 1-8z" fill={C.red} />,
   plate: <><circle cx="12" cy="12" r="10" fill={C.red} /><circle cx="12" cy="12" r="3" fill={C.white} /></>,
+  info: <><circle cx="12" cy="12" r="10" fill={C.blue} /><rect x="11" y="10" width="2" height="7" rx="1" fill={C.white} /><circle cx="12" cy="7" r="1.3" fill={C.white} /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="3" fill={C.white} stroke={C.steel} strokeWidth="1.5" /><rect x="3" y="5" width="18" height="5" rx="2.5" fill={C.red} /></>,
 }
 

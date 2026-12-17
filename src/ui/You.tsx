@@ -6,14 +6,16 @@ import { db, getSettings, saveSettings } from '../db/schema'
 import { Barbell } from './Barbell'
 import { DataSection } from './DataSection'
 import { ImportFlow } from './ImportFlow'
+import { Credits } from './Credits'
 import { Memories } from './Memories'
 import { Icon, type IconName } from './icons'
 
-type View = 'main' | 'settings' | 'data' | 'achievements'
+type View = 'main' | 'settings' | 'data' | 'achievements' | 'credits'
 const ROWS: { view: Exclude<View, 'main'>; label: string; icon: IconName }[] = [
   { view: 'achievements', label: 'Achievements', icon: 'trophy' },
   { view: 'settings', label: 'Settings', icon: 'settings' },
   { view: 'data', label: 'Data', icon: 'data' },
+  { view: 'credits', label: 'Credits', icon: 'info' },
 ]
 
 export function You() {
@@ -45,6 +47,7 @@ export function You() {
           </>
         )}
         {view === 'data' && <DataSection onImport={setCsv} />}
+        {view === 'credits' && <Credits />}
         {view === 'achievements' && (
           <ul className="list">
             {ACHIEVEMENTS.map((a) => {

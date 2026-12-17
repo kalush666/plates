@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { FinishSummary as Summary } from './domain/game'
 import { db } from './db/schema'
 import { ensureSeed } from './db/seed'
+import { ensureLibrary } from './db/library'
 import { FinishSummary } from './ui/FinishSummary'
 import { Home } from './ui/Home'
 import { Icon, type IconName } from './ui/icons'
@@ -22,7 +23,7 @@ export default function App() {
   // undefined = still loading; null-ish row = no draft
   const draft = useLiveQuery(async () => (await db.draft.get('current')) ?? null)
   useEffect(() => {
-    void ensureSeed()
+    void ensureSeed().then(() => ensureLibrary())
     // Ask the browser not to evict our data. Safe to repeat; iOS may ignore it outside the installed app.
     void navigator.storage?.persist?.()
   }, [])

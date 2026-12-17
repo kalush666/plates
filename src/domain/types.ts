@@ -9,6 +9,11 @@ export interface Exercise {
   kind: ExerciseKind
   isCustom: boolean
   aliases: string[]
+  /** Thumbnail file name under /ex/, when we have a licensed photo for it. */
+  image?: string
+  /** How-to steps, from the bundled exercise library. */
+  steps?: string[]
+  category?: string
 }
 
 export interface Workout {
