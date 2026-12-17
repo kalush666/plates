@@ -745,8 +745,8 @@ label.row.static.setting {
 .recap-stats { grid-template-columns: repeat(3, 1fr); row-gap: 8px; }
 .recap-stats div:nth-child(3n + 1) { padding-left: 0; border-left: 0; }
 .recap-best { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
-.week-nav { display: flex; gap: 8px; margin: 4px 0; }
-.week-nav .pill { flex: 1; }
+.week-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+.week-nav .pill { flex: 1 1 auto; }
 .notice .icon-btn { flex: none; }
 
 /* Muscle heat map */
@@ -760,3 +760,20 @@ label.row.static.setting {
 .heat-table th, .heat-table td { text-align: left; padding: 10px 0; border-bottom: 1px solid var(--hair); font-weight: 400; }
 .heat-table thead th { color: var(--muted); font: 700 0.8125rem var(--font-body); }
 .heat-table td.num { font-size: 1.125rem; }
+
+/* Streak calendar */
+.cal-streak { margin: 4px 0; font-size: 1.0625rem; }
+.cal-streak .num { font-size: 1.75rem; }
+.cal { width: 100%; border-collapse: separate; border-spacing: 0 4px; margin-top: 8px; table-layout: fixed; }
+.cal caption { text-align: left; font: 600 1.25rem var(--font-num); padding: 4px 0 8px; }
+.cal th { font: 700 0.8125rem var(--font-body); color: var(--muted); padding: 4px 0; }
+.cal td { padding: 0; text-align: center; }
+.cal-day { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2px solid transparent; font: 600 1rem var(--font-num); color: var(--fg); }
+.cal-day.future { color: var(--muted); }
+.cal-day.workout { background: var(--blue); border-color: var(--blue); color: #fff; }
+.cal-day.rest { border: 2px dashed var(--edge); }
+.cal-day.today { outline: 2px solid var(--fg); outline-offset: 2px; }
+.cal-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--edge); }
+.cal-swatch.workout { background: var(--blue); border-color: var(--blue); }
+.cal-swatch.rest { border-style: dashed; }
+.cal-swatch.today { border-color: var(--fg); }

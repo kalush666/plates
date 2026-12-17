@@ -34,3 +34,19 @@ export function dayRange(key: string): [number, number] {
 }
 
 export const sameDay = (t: number, key: string) => dayKey(t) === key
+
+export type MonthCell = { date: string; day: number; state: 'workout' | 'rest' | 'none' | 'future'; today: boolean }
+
+/** Sunday-first weeks of a month for the streak calendar. Days outside the month are null. `month` is 0 to 11. */
+export function monthGrid(year: number, month: number, workoutDays: Set<string>, restDays: Set<string>, today: string): (MonthCell | null)[][] {
+  const first = new Date(year, month, 1, 12)
+  const count = new Date(year, month + 1, 0).getDate()
+  const cells: (MonthCell | null)[] = Array<null>(first.getDay()).fill(null)
+  for (let day = 1; day <= count; day++) {
+    const date = dayKey(new Date(year, month, day, 12).getTime())
+    const state = date > today ? 'future' : workoutDays.has(date) ? 'workout' : restDays.has(date) ? 'rest' : 'none'
+    cells.push({ date, day, state, today: date === today })
+  }
+  while (cells.length % 7) cells.push(null)
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7))
+}

@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { backupDue } from '../domain/reminders'
 import { exportBackup } from '../db/importExport'
 import { db, getSettings, saveSettings } from '../db/schema'
-import { addDays, dayKey, weekStart } from '../domain/streak'
+import { addDays, computeStreak, dayKey, streakAtRisk, weekStart } from '../domain/streak'
+import { toggleRestDay } from '../db/schedule'
+import { useUndo } from './undo'
 import { recapDue } from '../domain/weekSummary'
 import { loadRecap } from '../db/recap'
 import { saveTextFile } from './files'
@@ -16,13 +18,19 @@ const isInstalled = () =>
 
 /** First-run Home Screen tip and the weekly backup nudge. Both are quiet text with one action. */
 export function Notices() {
-  const state = useLiveQuery(async () => ({ s: await getSettings(), workouts: await db.workouts.count() }), [])
+  const offerUndo = useUndo()
+  const state = useLiveQuery(async () => {
+    const [s, starts, rest] = await Promise.all([getSettings(), db.workouts.orderBy('startedAt').keys(), db.restDays.toArray()])
+    return { s, workouts: starts.length, starts: starts as number[], rest: rest.map((r) => r.date) }
+  }, [])
   const [now] = useState(() => Date.now())
   const [recapOpen, setRecapOpen] = useState(false)
   const prevStart = addDays(dayKey(weekStart(now)), -7)
   const prev = useLiveQuery(() => loadRecap(prevStart, db, now), [prevStart])
   if (!state) return null
   const { s, workouts } = state
+  const atRisk = streakAtRisk(computeStreak(state.starts, state.rest, s.weeklyGoal, now), now)
+  const restToday = async () => { await toggleRestDay(dayKey(now)); offerUndo('Marked as rest day', () => toggleRestDay(dayKey(now))) }
   const showInstall = !s.installHintDismissed && !isInstalled()
   const showBackup = backupDue(workouts, s.lastBackupAt, now)
   const showRecap = !!prev && recapDue(now, prev.summary, s.recapDismissed)
@@ -30,6 +38,12 @@ export function Notices() {
   const backUp = async () => saveTextFile(`plates-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportBackup(), 'application/json')
   return (
     <>
+      {atRisk && (
+        <section aria-label="Streak at risk" className="notice">
+          <p>Your day streak is at risk. Log a workout or take a rest day today to keep it.</p>
+          <button className="link" onClick={restToday}>Rest day</button>
+        </section>
+      )}
       {showRecap && prev && (
         <section aria-label="Weekly recap" className="notice">
           <p>Last week: <span className="num">{prev.summary.workouts}</span> of {prev.summary.goal} workouts{prev.summary.prs > 0 ? `, ${prev.summary.prs} ${prev.summary.prs === 1 ? 'PR' : 'PRs'}` : ''}.</p>

@@ -58,3 +58,17 @@ export function computeStreak(workoutStarts: number[], restDays: string[], goal:
   info.current = run
   return info
 }
+
+/** Local hour from which an uncounted day shows the "streak at risk" line. */
+export const AT_RISK_HOUR = 18
+
+/**
+ * True when there is a streak to lose and today has neither a workout nor a rest day yet, and it is evening.
+ * In-app only: it is shown when the app is opened (a PWA cannot push without a server).
+ */
+export function streakAtRisk(info: Pick<StreakInfo, 'current' | 'todayCounted'>, now: number): boolean {
+  return !info.todayCounted && info.current > 0 && new Date(now).getHours() >= AT_RISK_HOUR
+}
+
+/** The running streak is the longest ever (and more than one day), so it is a personal best right now. */
+export const isBestStreak = (info: Pick<StreakInfo, 'current' | 'longest'>): boolean => info.current >= 2 && info.current >= info.longest

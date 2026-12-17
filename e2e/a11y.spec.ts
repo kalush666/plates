@@ -73,7 +73,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await tab('Workouts'); await screen(page, 'Workouts (empty)')
     await tab('Progress'); await screen(page, 'Progress (empty)')
     await tab('You'); await screen(page, 'You')
-    for (const n of ['Achievements', 'Settings', 'Data', 'Credits']) {
+    for (const n of ['Achievements', 'Streak calendar', 'Weekly recap', 'Settings', 'Data', 'Credits']) {
       await page.getByRole('button', { name: n }).click(); await screen(page, n)
       await page.getByRole('button', { name: 'Back to You' }).click()
     }
@@ -230,7 +230,7 @@ test('320px wide with 200% text: nothing scrolls sideways or is cut off', async 
   await overflow('Workouts with routines')
   await tab('Progress'); await overflow('Progress')
   await tab('You'); await overflow('You')
-  for (const n of ['Settings', 'Data', 'Credits']) {
+  for (const n of ['Streak calendar', 'Weekly recap', 'Settings', 'Data', 'Credits']) {
     await page.getByRole('button', { name: n }).click(); await overflow(n)
     await page.getByRole('button', { name: 'Back to You' }).click()
   }
@@ -290,5 +290,31 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'You' }).click()
     await page.getByRole('button', { name: 'Weekly recap' }).click()
     await screen(page, 'Weekly recap screen')
+  })
+}
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`streak at risk banner and streak calendar pass the checks (${scheme})`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Start workout' }).click()
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await pickBench(page)
+    await page.getByLabel('Set 1 weight (kg)').fill('60')
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Set done, tap to undo' })).toBeVisible()
+    await page.getByRole('button', { name: 'Finish' }).click()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    const evening = new Date(); evening.setDate(evening.getDate() + 1); evening.setHours(19, 0, 0, 0)
+    await page.clock.setFixedTime(evening)
+    await page.reload()
+    await expect(page.getByRole('region', { name: 'Streak at risk' })).toBeVisible()
+    await screen(page, 'Home with the streak at risk banner')
+    await page.getByRole('region', { name: 'Streak at risk' }).getByRole('button', { name: 'Rest day' }).click()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'You' }).click()
+    await screen(page, 'You with the best streak badge')
+    await page.getByRole('button', { name: 'Streak calendar' }).click()
+    await screen(page, 'Streak calendar')
   })
 }
