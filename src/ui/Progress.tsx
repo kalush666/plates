@@ -6,6 +6,7 @@ import { toDisplay } from '../domain/units'
 import { Chart } from './Chart'
 import { ExerciseHistorySheet } from './ExerciseHistorySheet'
 import { Glyph, Icon } from './icons'
+import { MuscleHeat } from './MuscleHeat'
 import { Select } from './Select'
 
 const METRICS: { id: Metric; label: string }[] = [
@@ -17,7 +18,7 @@ export function Progress() {
     const [workouts, sets, exercises, settings] = await Promise.all([db.workouts.toArray(), db.sets.toArray(), db.exercises.toArray(), getSettings()])
     const logged = new Set(sets.filter((s) => !s.isWarmup).map((s) => s.exerciseId))
     const weekly = weeklyCounts(workouts.map((w) => w.startedAt), 12, Date.now())
-    return { workouts, sets, settings, weekly, logged: exercises.filter((e) => logged.has(e.id)).sort((a, b) => a.name.localeCompare(b.name)) }
+    return { workouts, sets, exercises, settings, weekly, logged: exercises.filter((e) => logged.has(e.id)).sort((a, b) => a.name.localeCompare(b.name)) }
   })
   const [picked, setPicked] = useState<string>()
   const [metric, setMetric] = useState<Metric>('e1rm')
@@ -53,6 +54,9 @@ export function Progress() {
       <h2 className="section">Workouts per week</h2>
       <Chart points={data.weekly} bars label="Workouts per week, last 12 weeks" format={fmtInt} />
       <p className="muted">Goal: {data.settings.weeklyGoal} a week</p>
+
+      <h2 className="section">Muscles</h2>
+      <MuscleHeat workouts={data.workouts} sets={data.sets} exercises={data.exercises} />
 
       <h2 className="section">Exercise</h2>
       <div className="row-actions">

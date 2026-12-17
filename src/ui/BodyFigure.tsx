@@ -1,3 +1,5 @@
+import { HEAT_OPACITY } from '../domain/muscleVolume'
+
 const KNOWN = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'glutes', 'calves', 'core']
 
 /**
@@ -45,8 +47,10 @@ function Base() {
   )
 }
 
-function Figure({ regions, active }: { regions: Region[]; active: Set<string> }) {
-  const paint = (r: Region) => ({ fill: active.has(r.m) ? 'var(--blue)' : 'currentColor', opacity: active.has(r.m) ? 1 : 0.22 })
+function Figure({ regions, active, heat }: { regions: Region[]; active: Set<string>; heat?: Record<string, number> }) {
+  const paint = (r: Region) => heat
+    ? { fill: (heat[r.m] ?? 0) > 0 ? 'var(--blue)' : 'currentColor', opacity: HEAT_OPACITY[heat[r.m] ?? 0] }
+    : { fill: active.has(r.m) ? 'var(--blue)' : 'currentColor', opacity: active.has(r.m) ? 1 : 0.22 }
   return (
     <svg viewBox="0 0 100 208" className="figure" aria-hidden="true" focusable="false">
       <Base />
@@ -61,9 +65,9 @@ function Figure({ regions, active }: { regions: Region[]; active: Set<string> })
 }
 
 /** Front and back body figures with the given muscle groups highlighted. `compact` shows the front only. */
-export function BodyFigure({ muscles, compact = false }: { muscles: string[]; compact?: boolean }) {
+export function BodyFigure({ muscles, compact = false, heat, label: given }: { muscles: string[]; compact?: boolean; heat?: Record<string, number>; label?: string }) {
   const active = new Set(muscles.filter((m) => KNOWN.includes(m)))
-  const label = muscles.length ? `Muscles worked: ${muscles.join(', ')}` : 'No muscles worked'
+  const label = given ?? (muscles.length ? `Muscles worked: ${muscles.join(', ')}` : 'No muscles worked')
   // Muscles seen from behind (back, triceps, glutes, hamstrings) are highlighted on the back figure,
   // and compact mode shows whichever side has the highlights.
   const backOnly = ['back', 'triceps', 'glutes', 'hamstrings']
@@ -71,8 +75,8 @@ export function BodyFigure({ muscles, compact = false }: { muscles: string[]; co
   const showFront = [...active].some((m) => !backOnly.includes(m)) || !showBack
   return (
     <span className={`figures${compact ? ' compact' : ''}`} role="img" aria-label={label}>
-      {(!compact || showFront) && <Figure regions={FRONT} active={active} />}
-      {(!compact ? true : !showFront && showBack) && <Figure regions={BACK} active={active} />}
+      {(!compact || showFront) && <Figure regions={FRONT} active={active} heat={heat} />}
+      {(!compact ? true : !showFront && showBack) && <Figure regions={BACK} active={active} heat={heat} />}
     </span>
   )
 }

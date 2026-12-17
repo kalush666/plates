@@ -749,3 +749,14 @@ label.row.static.setting {
 .week-nav .pill { flex: 1; }
 .notice .icon-btn { flex: none; }
 
+/* Muscle heat map */
+.heat-figures { display: flex; justify-content: center; margin: 8px 0; }
+.heat-figures .figures { gap: 24px; }
+.heat-figures .figure { width: 96px; }
+.heat-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; padding: 0; font-size: 0.8125rem; color: var(--fg); }
+.heat-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.heat-legend svg { color: var(--fg); }
+.heat-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9375rem; }
+.heat-table th, .heat-table td { text-align: left; padding: 10px 0; border-bottom: 1px solid var(--hair); font-weight: 400; }
+.heat-table thead th { color: var(--muted); font: 700 0.8125rem var(--font-body); }
+.heat-table td.num { font-size: 1.125rem; }
