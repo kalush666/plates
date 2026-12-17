@@ -283,3 +283,36 @@ test('a brand new user sees a starting badge, and Progress has an empty state', 
   await page.getByRole('button', { name: 'Progress' }).click()
   await expect(page.getByLabel('No data yet')).toBeVisible()
 })
+
+test('settings: lb display converts and keeps weights in kg', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'You' }).click()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'lb', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'lb', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByLabel('Default rest time').selectOption('120')
+  await page.getByRole('button', { name: 'Back to You' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Home' }).click()
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByPlaceholder(/search/i).fill('bench press')
+  await page.locator('.sheet .list button', { hasText: /bench press/i, hasNotText: /create/i }).first().click()
+  await page.getByLabel('Set 1 weight (lb)').fill('135')
+  await page.getByLabel('Set 1 reps').fill('5')
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  // Rest uses the new default (2:00).
+  await expect(page.getByRole('timer', { name: 'Rest timer' })).toContainText(/1:5\d|2:00/)
+  await page.reload()
+  await expect(page.getByLabel('Set 1 weight (lb)')).toHaveValue('135')
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
+  // Volume 135 x 5 = 675 lb, shown in lb.
+  await expect(page.getByText(/675 lb/)).toBeVisible()
+  const stored = await page.evaluate(async () => {
+    const req = indexedDB.open('plates')
+    const db: IDBDatabase = await new Promise((res) => { req.onsuccess = () => res(req.result) })
+    const rows: { weightKg: number }[] = await new Promise((res) => { const r = db.transaction('sets').objectStore('sets').getAll(); r.onsuccess = () => res(r.result) })
+    return rows[0].weightKg
+  })
+  expect(stored).toBeCloseTo(61.235, 2)
+})

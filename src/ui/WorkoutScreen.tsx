@@ -9,7 +9,8 @@ import { draftPrs, finishWorkout } from '../db/game'
 import { clearDraft, getDraft, lastSeed, lastSets, saveDraft } from '../db/repo'
 import type { FinishSummary } from '../domain/game'
 import type { Exercise } from '../domain/types'
-import { db, getSettings } from '../db/schema'
+import { DEFAULT_SETTINGS, db, getSettings } from '../db/schema'
+import { fmtWeight, toDisplay, toKg, type Unit } from '../domain/units'
 import { unlockAudio } from './beep'
 import { ExerciseThumb } from './ExerciseThumb'
 import { Glyph } from './icons'
@@ -25,6 +26,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   useWakeLock()
   const library = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e])), [], new Map<string, Exercise>())
   const prs = useLiveQuery(() => draftPrs(draft), [draft], new Map())
+  const { unit } = useLiveQuery(getSettings, [], DEFAULT_SETTINGS)
   const [menu, setMenu] = useState(false)
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [picking, setPicking] = useState(false)
@@ -129,13 +131,13 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
                 <span className="grow">
                   <h2>{ex?.name ?? 'Exercise'}</h2>
                   <span className={`muted ex-sub${collapsed ? ' plain' : ''}`}>{collapsed
-                    ? `${sets.filter(isDone).length} ${sets.filter(isDone).length === 1 ? 'set' : 'sets'}${best && best.weightKg > 0 ? ` · ${best.weightKg} kg top` : ''}`
-                    : <LastTime exerciseId={exId} muscle={ex?.muscleGroups[0]} />}</span>
+                    ? `${sets.filter(isDone).length} ${sets.filter(isDone).length === 1 ? 'set' : 'sets'}${best && best.weightKg > 0 ? ` · ${fmtWeight(best.weightKg, unit)} top` : ''}`
+                    : <LastTime exerciseId={exId} muscle={ex?.muscleGroups[0]} unit={unit} />}</span>
                 </span>
                 <Glyph name="chevron" className={`chev${collapsed ? '' : ' open'}`} />
               </button>
               {!collapsed && <ExerciseSets
-                exId={exId} kind={ex?.kind} sets={sets} prs={prs}
+                exId={exId} kind={ex?.kind} unit={unit} sets={sets} prs={prs}
                 onPatch={(id, patch) => mutate((d) => updateSet(d, id, patch))}
                 onToggle={toggle} onRemove={remove} onAdd={() => pick(exId)}
               />}
@@ -162,16 +164,16 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
 }
 
 /** "Last time: 60 kg x 8", or the main muscle when there is no history yet. */
-function LastTime({ exerciseId, muscle }: { exerciseId: string; muscle?: string }) {
+function LastTime({ exerciseId, muscle, unit }: { exerciseId: string; muscle?: string; unit: Unit }) {
   const seed = useLiveQuery(() => lastSeed(exerciseId), [exerciseId])
-  return <>{muscle}{seed ? ` · last ${seed.weightKg} kg × ${seed.reps}` : ''}</>
+  return <>{muscle}{seed ? ` · last ${fmtWeight(seed.weightKg, unit)} × ${seed.reps}` : ''}</>
 }
 
 type Patch = Partial<Pick<WorkoutSet, 'weightKg' | 'reps' | 'isWarmup'>>
 
 /** Set rows for one exercise: Previous (tap to copy), typed weight and reps, and the check. */
-function ExerciseSets({ exId, kind, sets, prs, onPatch, onToggle, onRemove, onAdd }: {
-  exId: string; kind?: Exercise['kind']; sets: WorkoutSet[]; prs: Map<string, unknown>
+function ExerciseSets({ exId, kind, unit, sets, prs, onPatch, onToggle, onRemove, onAdd }: {
+  exId: string; kind?: Exercise['kind']; unit: Unit; sets: WorkoutSet[]; prs: Map<string, unknown>
   onPatch: (id: string, patch: Patch) => void; onToggle: (id: string) => void; onRemove: (id: string) => void; onAdd: () => void
 }) {
   const prev = useLiveQuery(() => lastSets(exId), [exId], [])
@@ -179,7 +181,7 @@ function ExerciseSets({ exId, kind, sets, prs, onPatch, onToggle, onRemove, onAd
   sets.filter((x) => !x.isWarmup).forEach((x, n) => slot.set(x.id, n))
   return (
     <>
-      <div className="set-head" aria-hidden="true"><span>Set</span><span>Previous</span><span>kg</span><span>Reps</span><span /><span /></div>
+      <div className="set-head" aria-hidden="true"><span>Set</span><span>Previous</span><span>{unit}</span><span>Reps</span><span /><span /></div>
       {sets.map((s, i) => {
         const p = prev[slot.get(s.id) ?? -1]
         return (
@@ -189,10 +191,10 @@ function ExerciseSets({ exId, kind, sets, prs, onPatch, onToggle, onRemove, onAd
               aria-label={`Set ${i + 1}${s.isWarmup ? ', warm-up' : ''}. Tap to toggle warm-up`}
               onClick={() => onPatch(s.id, { isWarmup: !s.isWarmup })}
             >{s.isWarmup ? 'W' : i + 1}</button>
-            <button className="prev muted" disabled={!p} aria-label={p ? `Copy previous: ${p.weightKg} kg for ${p.reps}` : 'No previous'} onClick={() => p && onPatch(s.id, { weightKg: p.weightKg, reps: p.reps })}>
-              {p ? `${p.weightKg}×${p.reps}` : '–'}
+            <button className="prev muted" disabled={!p} aria-label={p ? `Copy previous: ${fmtWeight(p.weightKg, unit)} for ${p.reps}` : 'No previous'} onClick={() => p && onPatch(s.id, { weightKg: p.weightKg, reps: p.reps })}>
+              {p ? `${toDisplay(p.weightKg, unit)}×${p.reps}` : '–'}
             </button>
-            <NumField value={s.weightKg} label={`Set ${i + 1} weight (kg)`} decimal max={MAX_WEIGHT} blankZero={(kind ?? 'weighted') === 'weighted'} onCommit={(n) => onPatch(s.id, { weightKg: n })} />
+            <NumField value={toDisplay(s.weightKg, unit)} label={`Set ${i + 1} weight (${unit})`} decimal max={toDisplay(MAX_WEIGHT, unit)} blankZero={(kind ?? 'weighted') === 'weighted'} placeholder={unit} onCommit={(n) => onPatch(s.id, { weightKg: toKg(n, unit) })} />
             <NumField value={s.reps} label={`Set ${i + 1} reps`} max={MAX_REPS} onCommit={(n) => onPatch(s.id, { reps: n })} />
             <button className="done-btn" aria-label={isDone(s) ? 'Set done, tap to undo' : 'Done'} aria-pressed={isDone(s)} onClick={() => onToggle(s.id)}>
               <Glyph name="check" />

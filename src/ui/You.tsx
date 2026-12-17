@@ -2,12 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { ACHIEVEMENTS } from '../domain/achievements'
 import { loadGame } from '../db/game'
-import { db, getSettings, saveSettings } from '../db/schema'
+import { db, getSettings } from '../db/schema'
 import { Barbell } from './Barbell'
 import { DataSection } from './DataSection'
 import { ImportFlow } from './ImportFlow'
 import { Credits } from './Credits'
 import { Memories } from './Memories'
+import { Settings } from './Settings'
 import { Glyph, Icon, type IconName } from './icons'
 
 type View = 'main' | 'settings' | 'data' | 'achievements' | 'credits'
@@ -34,22 +35,7 @@ export function You() {
       <>
         <button className="back" aria-label="Back to You" onClick={() => setView('main')}><Glyph name="back" />You</button>
         <h1>{title}</h1>
-        {view === 'settings' && (
-          <>
-            <ul className="list flat">
-              <li><label className="row static setting">
-                <span className="stack"><span className="t">Weekly goal</span><span className="muted s">Workouts per week, 1 to 14</span></span>
-                <input className="search num-in" type="number" inputMode="numeric" min={1} max={14} value={settings.weeklyGoal}
-                  onChange={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 14) void saveSettings({ weeklyGoal: v }) }} />
-              </label></li>
-              <li><label className="row static setting">
-                <span className="stack"><span className="t">Bodyweight (kg)</span><span className="muted s">For bodyweight and assisted lifts</span></span>
-                <input className="search num-in" type="number" inputMode="decimal" min={20} max={400} step={0.1} value={settings.bodyweightKg ?? ''}
-                  onChange={(e) => { const v = Number(e.target.value); void saveSettings({ bodyweightKg: e.target.value && v >= 20 && v <= 400 ? v : undefined }) }} />
-              </label></li>
-            </ul>
-          </>
-        )}
+        {view === 'settings' && <Settings settings={settings} />}
         {view === 'data' && <DataSection onImport={setCsv} />}
         {view === 'credits' && <Credits />}
         {view === 'achievements' && (

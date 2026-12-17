@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
-import { db } from '../db/schema'
+import { DEFAULT_SETTINGS, db, getSettings } from '../db/schema'
+import { toDisplay, toKg } from '../domain/units'
 import { removeLoggedSet, renameWorkout, updateLoggedSet } from '../db/workoutEdit'
 import { Glyph } from './icons'
 import { Sheet } from './Sheet'
@@ -11,6 +12,7 @@ export function WorkoutEditor({ workoutId, onClose }: { workoutId: string; onClo
     const [w, sets, ex] = await Promise.all([db.workouts.get(workoutId), db.sets.where('workoutId').equals(workoutId).toArray(), db.exercises.toArray()])
     return { w, sets: sets.sort((a, b) => a.order - b.order), names: new Map(ex.map((e) => [e.id, e.name])) }
   }, [workoutId])
+  const { unit } = useLiveQuery(getSettings, [], DEFAULT_SETTINGS)
   const [name, setName] = useState<string>()
   const gone = data !== undefined && !data.w
   useEffect(() => { if (gone) onClose() }, [gone, onClose])
@@ -20,13 +22,13 @@ export function WorkoutEditor({ workoutId, onClose }: { workoutId: string; onClo
       <label className="field-label" htmlFor="we-name">Name</label>
       <input id="we-name" className="search" aria-label="Workout name" value={name ?? data.w.name}
         onChange={(e) => { const v = e.target.value; setName(v); void renameWorkout(workoutId, v) }} />
-      <div className="edit-head" aria-hidden="true"><span>Exercise</span><span>kg</span><span>Reps</span><span /></div>
+      <div className="edit-head" aria-hidden="true"><span>Exercise</span><span>{unit}</span><span>Reps</span><span /></div>
       <ul className="list flat">
         {data.sets.map((s) => (
           <li key={s.id} className="row static edit-row">
             <span className="grow stack"><span>{data.names.get(s.exerciseId) ?? 'Exercise'}</span>{s.isWarmup && <span className="muted s">Warm-up</span>}</span>
-            <input className="search num-in" type="number" inputMode="decimal" step={0.5} min={0} aria-label={`${data.names.get(s.exerciseId)} weight kg`}
-              defaultValue={s.weightKg} onBlur={(e) => { const v = e.target.valueAsNumber; if (v >= 0) void updateLoggedSet(s.id, { weightKg: v }) }} />
+            <input className="search num-in" type="number" inputMode="decimal" step={0.5} min={0} aria-label={`${data.names.get(s.exerciseId)} weight ${unit}`}
+              defaultValue={toDisplay(s.weightKg, unit)} key={unit} onBlur={(e) => { const v = e.target.valueAsNumber; if (v >= 0) void updateLoggedSet(s.id, { weightKg: toKg(v, unit) }) }} />
             <input className="search num-in" type="number" inputMode="numeric" min={0} aria-label={`${data.names.get(s.exerciseId)} reps`}
               defaultValue={s.reps} onBlur={(e) => { const v = e.target.valueAsNumber; if (v >= 0) void updateLoggedSet(s.id, { reps: Math.round(v) }) }} />
             <button className="icon-btn bare" aria-label="Remove set" onClick={() => removeLoggedSet(s.id)}><Glyph name="x" /></button>
