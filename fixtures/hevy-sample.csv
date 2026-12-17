@@ -1,0 +1,9 @@
+"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"
+"Pull day","4 Mar 2024, 17:30","4 Mar 2024, 18:25","Heavy, but good","Deadlift (Barbell)","","",0,"warmup",60,5,"","",
+"Pull day","4 Mar 2024, 17:30","4 Mar 2024, 18:25","Heavy, but good","Deadlift (Barbell)","","",1,"normal",100,5,"","",8
+"Pull day","4 Mar 2024, 17:30","4 Mar 2024, 18:25","Heavy, but good","Deadlift (Barbell)","","",2,"normal",100,5,"","",8.5
+"Pull day","4 Mar 2024, 17:30","4 Mar 2024, 18:25","Heavy, but good","Barbell Row","","Say ""hinge""",0,"normal",70,8,"","",
+"Pull day","4 Mar 2024, 17:30","4 Mar 2024, 18:25","Heavy, but good","Hyper Extension (Back Extension)","","",0,"normal",0,12,"","",
+"Pull day","4 Mar 2024, 17:30","4 Mar 2024, 18:25","Heavy, but good","Running (Outdoor)","","",0,"normal","","",3,1200,
+"Full body","11 Mar 2024, 07:00","11 Mar 2024, 07:40","","Squat (Barbell)","","",0,"normal",100,5,"","",
+"Full body","11 Mar 2024, 07:00","11 Mar 2024, 07:40","","Bench Press (Barbell)","","",0,"normal",80,5,"","",

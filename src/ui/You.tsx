@@ -1,13 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { ACHIEVEMENTS } from '../domain/achievements'
 import { loadGame } from '../db/game'
 import { db, getSettings, saveSettings } from '../db/schema'
 import { Barbell } from './Barbell'
+import { DataSection } from './DataSection'
+import { ImportFlow } from './ImportFlow'
 
 export function You() {
+  const [csv, setCsv] = useState<string>()
   const game = useLiveQuery(async () => { await Promise.all([db.workouts.count(), db.settings.count()]); return loadGame() }, [])
   const settings = useLiveQuery(() => getSettings(), [])
   const unlocks = useLiveQuery(async () => new Map((await db.unlocks.toArray()).map((u) => [u.achievementId, u.unlockedAt])), [], new Map<string, number>())
+  if (csv !== undefined) return <ImportFlow text={csv} onClose={() => setCsv(undefined)} />
   if (!game || !settings) return null
   const { level, streak } = game
   return (
@@ -32,6 +37,8 @@ export function You() {
         <input className="search" type="number" inputMode="decimal" min={20} max={400} step={0.1} value={settings.bodyweightKg ?? ''}
           onChange={(e) => { const v = Number(e.target.value); void saveSettings({ bodyweightKg: e.target.value && v >= 20 && v <= 400 ? v : undefined }) }} />
       </label>
+
+      <DataSection onImport={setCsv} />
 
       <h2 className="section">Achievements</h2>
       <ul className="list">

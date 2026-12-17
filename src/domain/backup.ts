@@ -1,0 +1,84 @@
+import type { Exercise, Settings, Template, Unlock, Workout, WorkoutSet } from './types'
+import { toDisplay } from './units'
+
+export const BACKUP_VERSION = 1
+export class BackupError extends Error {}
+
+export interface BackupData {
+  exercises: Exercise[]
+  workouts: Workout[]
+  sets: WorkoutSet[]
+  templates: Template[]
+  unlocks: Unlock[]
+  settings?: Settings
+}
+
+export function encodeBackup(data: BackupData, now: number): string {
+  return JSON.stringify({ app: 'plates', version: BACKUP_VERSION, exportedAt: now, ...data })
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const str = (v: unknown) => typeof v === 'string'
+const nbr = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+const KINDS = ['weighted', 'bodyweight', 'assisted']
+
+function list(o: Record<string, unknown>, key: string, ok: (r: Record<string, unknown>) => boolean): void {
+  const v = o[key]
+  if (!Array.isArray(v) || !v.every((r) => isObj(r) && ok(r))) throw new BackupError(`The backup is damaged (${key}).`)
+}
+
+/** Parses and validates a backup file. Throws BackupError with a message fit to show the user. */
+export function decodeBackup(text: string): BackupData {
+  let o: unknown
+  try { o = JSON.parse(text) } catch { throw new BackupError('That file is not a Plates backup.') }
+  if (!isObj(o) || o.app !== 'plates' || !Number.isInteger(o.version)) throw new BackupError('That file is not a Plates backup.')
+  if ((o.version as number) > BACKUP_VERSION) throw new BackupError('This backup was made by a newer version of Plates. Update the app first.')
+  if ((o.version as number) < 1) throw new BackupError('That file is not a Plates backup.')
+
+  list(o, 'exercises', (e) => str(e.id) && str(e.name) && KINDS.includes(e.kind as string) && Array.isArray(e.muscleGroups) && Array.isArray(e.aliases))
+  list(o, 'workouts', (w) => str(w.id) && nbr(w.startedAt) && nbr(w.endedAt) && str(w.name))
+  list(o, 'sets', (s) => str(s.id) && str(s.workoutId) && str(s.exerciseId) && nbr(s.weightKg) && nbr(s.reps) && typeof s.isWarmup === 'boolean' && nbr(s.completedAt) && nbr(s.order))
+  list(o, 'templates', (t) => str(t.id) && Array.isArray(t.exercises))
+  list(o, 'unlocks', (u) => str(u.achievementId) && nbr(u.unlockedAt))
+  if (o.settings !== undefined && !(isObj(o.settings) && ['kg', 'lb'].includes(o.settings.unit as string) && nbr(o.settings.weeklyGoal) && nbr(o.settings.restDefaultSec))) {
+    throw new BackupError('The backup is damaged (settings).')
+  }
+  const wIds = new Set((o.workouts as Workout[]).map((w) => w.id))
+  if (!(o.sets as WorkoutSet[]).every((s) => wIds.has(s.workoutId))) throw new BackupError('The backup is damaged (sets without a workout).')
+
+  const { exercises, workouts, sets, templates, unlocks, settings } = o as unknown as BackupData
+  return { exercises, workouts, sets, templates, unlocks, ...(settings ? { settings } : {}) }
+}
+
+// --- Strong-format CSV export -------------------------------------------------------------------
+
+const cell = (v: string | number) => (/[",\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))
+const p2 = (n: number) => String(n).padStart(2, '0')
+const stamp = (t: number) => {
+  const d = new Date(t)
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`
+}
+const duration = (ms: number) => {
+  const m = Math.max(0, Math.round(ms / 60000))
+  return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`
+}
+
+export const STRONG_HEADER = ['Date', 'Workout Name', 'Duration', 'Exercise Name', 'Set Order', 'Weight', 'Reps', 'Distance', 'Seconds', 'Notes', 'Workout Notes', 'RPE']
+
+/** Strong's column layout, weights in `unit`. Warm-ups are "W"; other sets are numbered per exercise. */
+export function toStrongCsv(workouts: Workout[], sets: WorkoutSet[], exercises: Pick<Exercise, 'id' | 'name'>[], unit: 'kg' | 'lb'): string {
+  const names = new Map(exercises.map((e) => [e.id, e.name]))
+  const lines = [STRONG_HEADER.join(',')]
+  for (const w of [...workouts].sort((a, b) => a.startedAt - b.startedAt)) {
+    const mine = sets.filter((s) => s.workoutId === w.id).sort((a, b) => a.order - b.order)
+    const count = new Map<string, number>()
+    for (const s of mine) {
+      const n = s.isWarmup ? 'W' : (count.set(s.exerciseId, (count.get(s.exerciseId) ?? 0) + 1), count.get(s.exerciseId)!)
+      lines.push([
+        stamp(w.startedAt), w.name, duration(w.endedAt - w.startedAt), names.get(s.exerciseId) ?? 'Exercise', n,
+        toDisplay(s.weightKg, unit), s.reps, 0, 0, '', w.notes, s.rpe ?? '',
+      ].map(cell).join(','))
+    }
+  }
+  return lines.join('\n') + '\n'
+}
