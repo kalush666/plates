@@ -262,3 +262,55 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 
 .filters { display: flex; gap: 0.5rem; }
 .filters select { flex: 1; min-height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--card); color: var(--fg); padding: 0 1rem; font: inherit; font-size: 0.9375rem; text-transform: capitalize; }
+
+
+/* Phase 14: workout screen and app polish */
+:root { --well: #f3f5f7; --green-soft: rgb(46 139 87 / 0.16); }
+@media (prefers-color-scheme: dark) { :root { --well: #1a1d20; --line: #3a4147; --tint: #333a40; } }
+.btn.small { min-height: 40px; padding: 0 1.25rem; border-bottom-width: 3px; }
+.btn.wide { width: 100%; }
+.btn.tonal { background: var(--card); color: var(--fg); border-bottom: 0; border: 1px solid var(--line); }
+.btn.tonal.danger { color: var(--red); margin: 1.5rem 0 1rem; background: none; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 0.5rem) 1rem 0.5rem; border-bottom: 1px solid var(--line); background: var(--bg); }
+.topbar .clock { font-size: 1.75rem; color: var(--fg); }
+.title-input { border: 0; font-size: 2rem; padding: 0.5rem 0 0; }
+.notes { min-height: 44px; margin: 0.25rem 0 0.75rem; background: none; border-style: dashed; }
+.empty-state { text-align: center; padding: 2.5rem 1rem; border: 2px dashed var(--line); border-radius: 16px; margin: 1rem 0; }
+.empty-state .num { font-size: 1.5rem; }
+.empty-state p { margin: 0.25rem 0; }
+.ex-card { background: var(--card); border-radius: 16px; padding: 0.75rem; margin: 0.75rem 0; display: grid; gap: 0.5rem; }
+.ex-head { display: flex; align-items: center; gap: 0.75rem; }
+.ex-head h2 { font-size: 1.25rem; margin: 0; }
+.ex-head p { margin: 0; font-size: 0.875rem; text-transform: capitalize; }
+.ex-head .thumb { width: 72px; height: 52px; background: var(--well); }
+.ex-head .thumb img { width: 72px; height: 52px; }
+.set-head, .set-row { display: grid; grid-template-columns: 36px 1fr 1fr 48px 32px; gap: 6px; align-items: center; }
+.set-head { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.set-row { border: 0; min-height: 52px; border-radius: 12px; padding: 2px 0; }
+.set-row:last-of-type { border: 0; }
+.set-row.done { background: var(--green-soft); }
+.set-row button { min-height: 48px; }
+.set-row .set-no { text-align: center; color: var(--muted); font-size: 1.25rem; }
+.set-row .cell { background: var(--well); border-radius: 10px; text-align: center; font-size: 1.5rem; }
+.set-row.done .cell { background: transparent; }
+.set-row .done-btn { width: 48px; min-height: 48px; padding: 0; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 12px; background: var(--well); color: var(--muted); }
+.set-row.done .done-btn { background: var(--green); border-color: var(--green); color: #fff; }
+.set-row .x { color: var(--muted); }
+.actions { border-top: 1px solid var(--line); background: var(--bg); }
+.actions .btn { min-height: 52px; }
+.rest { margin: 0 1rem 0.5rem; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.rest-adj { border-width: 1px; border-radius: 12px; }
+
+/* Home and general polish */
+.notice { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; }
+.notice p { flex: 1; font-size: 0.9375rem; margin: 0; }
+.notice .link { flex: none; border: 1px solid var(--line); border-radius: 22px; text-decoration: none; padding: 0 1rem; font-weight: 700; font-size: 0.875rem; }
+.card-actions .link { border: 1px solid var(--line); border-radius: 22px; text-decoration: none; padding: 0 0.875rem; margin-right: 0.25rem; font-size: 0.9375rem; }
+.btn.secondary { border-width: 1px; border-color: var(--line); background: var(--card); border-radius: 12px; }
+.card { margin: 0.75rem 0; }
+.section { font-size: 1.375rem; margin-top: 1.25rem; }
+.tabs { background: var(--card); border-top: 0; }
+.tabs button[aria-current='page'] { box-shadow: none; color: var(--fg); }
+.tabs button[aria-current='page']::after { content: ''; width: 20px; height: 4px; border-radius: 2px; background: var(--red); margin-top: 2px; }
+.sheet { background: var(--card); }
+.search { background: var(--well); border: 0; border-radius: 12px; }

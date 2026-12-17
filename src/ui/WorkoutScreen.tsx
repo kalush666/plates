@@ -7,8 +7,10 @@ import {
 import { draftPrs, finishWorkout } from '../db/game'
 import { clearDraft, getDraft, lastSeed, saveDraft } from '../db/repo'
 import type { FinishSummary } from '../domain/game'
+import type { Exercise } from '../domain/types'
 import { db, getSettings } from '../db/schema'
 import { unlockAudio } from './beep'
+import { ExerciseThumb } from './ExerciseThumb'
 import { RestTimer } from './RestTimer'
 import { WorkoutClock } from './WorkoutClock'
 import { ExercisePicker } from './ExercisePicker'
@@ -19,7 +21,7 @@ import { useWakeLock } from './wakeLock'
 export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFinished: (s: FinishSummary) => void }) {
   const offerUndo = useUndo()
   useWakeLock()
-  const names = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e.name])), [], new Map<string, string>())
+  const library = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e])), [], new Map<string, Exercise>())
   const prs = useLiveQuery(() => draftPrs(draft), [draft], new Map())
   const [editing, setEditing] = useState<{ setId: string; field: Field } | null>(null)
   const [picking, setPicking] = useState(false)
@@ -79,6 +81,10 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
 
   return (
     <div className="app">
+      <header className="topbar">
+        {live ? <WorkoutClock startedAt={draft.workout.startedAt} /> : <span className="clock num">Logging</span>}
+        <button className="btn small" onClick={finish}>Finish</button>
+      </header>
       <main className="screen">
         <input
           className="title-input h1" aria-label="Workout name" value={name}
@@ -89,35 +95,53 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
             void mutate((d) => ({ ...d, workout: { ...d.workout, name: next } }))
           }}
         />
-        {live && <WorkoutClock startedAt={draft.workout.startedAt} />}
         <textarea
-          className="notes" aria-label="Workout notes" placeholder="Your workout notes…" rows={2} value={notes}
+          className="notes" aria-label="Workout notes" placeholder="Add notes…" rows={1} value={notes}
           onChange={(e) => {
             const next = e.target.value
             setNotes(next)
             void mutate((d) => ({ ...d, workout: { ...d.workout, notes: next } }))
           }}
         />
-        {exerciseOrder(draft).map((exId) => (
-          <section key={exId} className="exercise">
-            <h2>{names.get(exId) ?? 'Exercise'}</h2>
-            {setsFor(draft, exId).map((s, i) => (
-              <div key={s.id} className={`set-row${isDone(s) ? ' done' : ''}`}>
-                <button
-                  className="set-no num" aria-pressed={s.isWarmup}
-                  aria-label={`Set ${i + 1}${s.isWarmup ? ', warm-up' : ''}. Tap to toggle warm-up`}
-                  onClick={() => mutate((d) => updateSet(d, s.id, { isWarmup: !s.isWarmup }))}
-                >{s.isWarmup ? 'W' : i + 1}</button>
-                <button className="num val" onClick={() => setEditing({ setId: s.id, field: 'weightKg' })}>{s.weightKg}<small> kg</small>{prs.has(s.id) && <b className="pr" aria-label="Personal record"> PR</b>}</button>
-                <button className="num val" onClick={() => setEditing({ setId: s.id, field: 'reps' })}>{s.reps}<small> reps</small></button>
-                <button className="done-btn" aria-pressed={isDone(s)} onClick={() => toggle(s.id)}>{isDone(s) ? '✓' : 'Done'}</button>
-                <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => remove(s.id)}>×</button>
-              </div>
-            ))}
-            <button className="link" onClick={() => pick(exId)}>Add set</button>
-          </section>
-        ))}
+        {exerciseOrder(draft).length === 0 && (
+          <div className="empty-state">
+            <p className="num">Ready when you are</p>
+            <p className="muted">Add your first exercise to start logging sets.</p>
+          </div>
+        )}
+        {exerciseOrder(draft).map((exId) => {
+          const ex = library.get(exId)
+          return (
+            <section key={exId} className="ex-card">
+              <header className="ex-head">
+                {ex && <ExerciseThumb exercise={ex} />}
+                <div className="grow">
+                  <h2>{ex?.name ?? 'Exercise'}</h2>
+                  <p className="muted"><LastTime exerciseId={exId} muscle={ex?.muscleGroups[0]} /></p>
+                </div>
+              </header>
+              <div className="set-head" aria-hidden="true"><span>Set</span><span>Weight</span><span>Reps</span><span /><span /></div>
+              {setsFor(draft, exId).map((s, i) => (
+                <div key={s.id} className={`set-row${isDone(s) ? ' done' : ''}`}>
+                  <button
+                    className="set-no num" aria-pressed={s.isWarmup}
+                    aria-label={`Set ${i + 1}${s.isWarmup ? ', warm-up' : ''}. Tap to toggle warm-up`}
+                    onClick={() => mutate((d) => updateSet(d, s.id, { isWarmup: !s.isWarmup }))}
+                  >{s.isWarmup ? 'W' : i + 1}</button>
+                  <button className="cell num" onClick={() => setEditing({ setId: s.id, field: 'weightKg' })}>{s.weightKg}<small> kg</small>{prs.has(s.id) && <b className="pr" aria-label="Personal record"> PR</b>}</button>
+                  <button className="cell num" onClick={() => setEditing({ setId: s.id, field: 'reps' })}>{s.reps}<small> reps</small></button>
+                  <button className="done-btn" aria-label={isDone(s) ? 'Set done, tap to undo' : 'Done'} aria-pressed={isDone(s)} onClick={() => toggle(s.id)}>
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
+                  <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => remove(s.id)}>×</button>
+                </div>
+              ))}
+              <button className="btn tonal wide" onClick={() => pick(exId)}>+ Add set</button>
+            </section>
+          )
+        })}
         {error && <p role="alert" className="error">{error}</p>}
+        <button className="btn tonal danger wide" onClick={discard}>Discard workout</button>
       </main>
       {draft.restEndsAt !== undefined && (
         <RestTimer
@@ -127,9 +151,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
         />
       )}
       <footer className="actions">
-        <button className="btn secondary" onClick={() => setPicking(true)}>Add exercise</button>
-        <button className="btn" onClick={finish}>Finish</button>
-        <button className="link" onClick={discard}>Discard</button>
+        <button className="btn wide" onClick={() => setPicking(true)}>+ Add exercise</button>
       </footer>
       {picking && <ExercisePicker onPick={pick} onClose={() => setPicking(false)} />}
       {editing && editingSet && (
@@ -140,4 +162,10 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
       )}
     </div>
   )
+}
+
+/** "Last time: 60 kg x 8", or the main muscle when there is no history yet. */
+function LastTime({ exerciseId, muscle }: { exerciseId: string; muscle?: string }) {
+  const seed = useLiveQuery(() => lastSeed(exerciseId), [exerciseId])
+  return <>{muscle}{seed ? ` · last ${seed.weightKg} kg × ${seed.reps}` : ''}</>
 }
