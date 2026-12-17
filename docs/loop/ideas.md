@@ -98,7 +98,7 @@ STATUS: DONE (commit b006d16)
 All `STATUS: PROPOSED`. Not built until the owner marks `APPROVED`. None repeats items 1 to 15. Shared constraints: offline, no backend, installable iOS PWA, owner rules (dark theme, compact scale, Home design frozen).
 
 ## 16. Reorder, swap and notes for exercises inside a running workout
-STATUS: PROPOSED
+STATUS: DONE (commit e585533)
 - Why: Gym equipment is often taken; the owner needs to move an exercise down or swap it for an alternative with the same muscle without losing sets already logged. Hevy, Strong and Fitbod all offer reorder and swap. Exercise-level notes ("seat 4, grip narrow") were skipped in batch B and are the most missed leftover.
 - Changes: domain: `moveExercise(draft, id, dir)` and `swapExercise(draft, id, newExerciseId)` in `logger.ts` (keep group ids valid: moving out of a superset unlinks it; swap only allowed while no set of that exercise is done, or keeps done sets under the old exercise), pure `alternativesFor(exercise, library)` ranked by primary muscle then equipment. Optional `note` on the draft exercise and on `Exercise` (sticky "machine setting" note shown next time). db: Dexie v7 only if the sticky note is stored on `Exercise`; draft change needs none (optional fields). ui: up/down buttons in the exercise card menu (no drag, drag is unreliable with scroll on iOS), "Swap" opens the picker prefiltered by muscle, note icon in `.ex-tools`.
 - Effort: M. Risks: `groupId` handling and rest-after-round logic must be re-tested; history and PR attribution after a swap must stay per exercise id; keep XP derivation unchanged.
