@@ -43,3 +43,4 @@ One phase at a time; commit, then stop.
 ## Conventions learned
 - Draft edits go through `mutate()` in WorkoutScreen: read the latest draft from Dexie, apply a pure `domain/logger` fn, write back. Never edit from stale React state.
 - Destructive actions (delete workout, remove set, discard) act immediately and call `useUndo()` for a 5 s undo bar.
+- Rest timer: `restEndsAt` lives on the draft row (survives reload). Done starts it from `settings.restDefaultSec`; un-doing a set leaves it running. `unlockAudio()` must run inside the Done tap (iOS).

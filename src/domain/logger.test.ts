@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addSet, draftFromSets, exerciseOrder, finalize, removeSet, seedFromHistory, startDraft, step, toggleDone, updateSet } from './logger'
+import { addSet, adjustRest, draftFromSets, formatClock, restRemainingSec, startRest, stopRest, exerciseOrder, finalize, removeSet, seedFromHistory, startDraft, step, toggleDone, updateSet } from './logger'
 import type { WorkoutSet } from './types'
 
 const d0 = () => startDraft('w1', 'Push', 1000)
@@ -74,5 +74,35 @@ describe('history helpers', () => {
     const d = draftFromSets('w2', 'Repeat', 10, [mk({ order: 1, weightKg: 70 }), mk({ order: 0, isWarmup: true })], () => `n${n++}`)
     expect(d.sets).toHaveLength(1)
     expect(d.sets[0]).toMatchObject({ workoutId: 'w2', weightKg: 70, completedAt: 0 })
+  })
+})
+
+describe('rest timer', () => {
+  it('stores an end timestamp', () => {
+    expect(startRest(d0(), 10_000, 90).restEndsAt).toBe(100_000)
+  })
+  it('adjusts by 30 s and ignores a missing timer', () => {
+    const d = startRest(d0(), 0, 90)
+    expect(adjustRest(d, 30).restEndsAt).toBe(120_000)
+    expect(adjustRest(d, -30).restEndsAt).toBe(60_000)
+    expect(adjustRest(d0(), 30).restEndsAt).toBeUndefined()
+  })
+  it('stop removes the key', () => {
+    expect('restEndsAt' in stopRest(startRest(d0(), 0, 90))).toBe(false)
+  })
+  it('remaining rounds up and never goes negative', () => {
+    expect(restRemainingSec(90_000, 0)).toBe(90)
+    expect(restRemainingSec(90_000, 89_001)).toBe(1)
+    expect(restRemainingSec(90_000, 90_000)).toBe(0)
+    expect(restRemainingSec(90_000, 200_000)).toBe(0)
+  })
+  it('formats m:ss', () => {
+    expect(formatClock(0)).toBe('0:00')
+    expect(formatClock(65)).toBe('1:05')
+    expect(formatClock(600)).toBe('10:00')
+  })
+  it('finalize drops the timer', () => {
+    const d = toggleDone(addSet(startRest(d0(), 0, 90), 'bench', 's1'), 's1', 5)
+    expect(finalize(d, 9)).not.toHaveProperty('restEndsAt')
   })
 })

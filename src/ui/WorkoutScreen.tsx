@@ -1,11 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import {
-  addSet, exerciseOrder, finalize, isDone, removeSet, setsFor, toggleDone, updateSet,
+  addSet, adjustRest, exerciseOrder, finalize, isDone, removeSet, setsFor, startRest, stopRest, toggleDone, updateSet,
   type DraftWorkout,
 } from '../domain/logger'
 import { clearDraft, getDraft, lastSeed, saveDraft, saveFinished } from '../db/repo'
-import { db } from '../db/schema'
+import { db, getSettings } from '../db/schema'
+import { unlockAudio } from './beep'
+import { RestTimer } from './RestTimer'
 import { ExercisePicker } from './ExercisePicker'
 import { Stepper, type Field } from './Stepper'
 import { useUndo } from './undo'
@@ -21,6 +23,18 @@ export function WorkoutScreen({ draft }: { draft: DraftWorkout }) {
   const mutate = async (fn: (d: DraftWorkout) => DraftWorkout) => {
     const cur = await getDraft()
     if (cur) await saveDraft(fn(cur))
+  }
+
+  // Done starts the rest timer; tapping Done again to undo a set leaves a running timer alone.
+  const toggle = async (setId: string) => {
+    unlockAudio()
+    const { restDefaultSec } = await getSettings()
+    const now = Date.now()
+    await mutate((d) => {
+      const was = d.sets.find((s) => s.id === setId)
+      const next = toggleDone(d, setId, now)
+      return was && !isDone(was) ? startRest(next, now, restDefaultSec) : next
+    })
   }
 
   const pick = async (exerciseId: string) => {
@@ -68,7 +82,7 @@ export function WorkoutScreen({ draft }: { draft: DraftWorkout }) {
                 >{s.isWarmup ? 'W' : i + 1}</button>
                 <button className="num val" onClick={() => setEditing({ setId: s.id, field: 'weightKg' })}>{s.weightKg}<small> kg</small></button>
                 <button className="num val" onClick={() => setEditing({ setId: s.id, field: 'reps' })}>{s.reps}<small> reps</small></button>
-                <button className="done-btn" aria-pressed={isDone(s)} onClick={() => mutate((d) => toggleDone(d, s.id, Date.now()))}>{isDone(s) ? '✓' : 'Done'}</button>
+                <button className="done-btn" aria-pressed={isDone(s)} onClick={() => toggle(s.id)}>{isDone(s) ? '✓' : 'Done'}</button>
                 <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => remove(s.id)}>×</button>
               </div>
             ))}
@@ -77,6 +91,13 @@ export function WorkoutScreen({ draft }: { draft: DraftWorkout }) {
         ))}
         {error && <p role="alert" className="error">{error}</p>}
       </main>
+      {draft.restEndsAt !== undefined && (
+        <RestTimer
+          endsAt={draft.restEndsAt}
+          onAdjust={(sec) => mutate((d) => adjustRest(d, sec))}
+          onSkip={() => mutate(stopRest)}
+        />
+      )}
       <footer className="actions">
         <button className="btn secondary" onClick={() => setPicking(true)}>Add exercise</button>
         <button className="btn" onClick={finish}>Finish</button>

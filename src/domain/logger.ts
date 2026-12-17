@@ -4,6 +4,8 @@ import type { Workout, WorkoutSet } from './types'
 export interface DraftWorkout {
   workout: Workout
   sets: WorkoutSet[]
+  /** Rest timer end, epoch ms. An end timestamp, never a countdown, so it survives reloads and backgrounding. */
+  restEndsAt?: number
 }
 
 export interface Seed {
@@ -83,4 +85,30 @@ export function finalize(d: DraftWorkout, now: number): DraftWorkout | null {
   const sets = d.sets.filter(isDone)
   if (!sets.length) return null
   return { workout: { ...d.workout, endedAt: now }, sets }
+}
+
+export const REST_ADJUST_SEC = 30
+
+export function startRest(d: DraftWorkout, now: number, sec: number): DraftWorkout {
+  return { ...d, restEndsAt: now + sec * 1000 }
+}
+
+/** +-30 s on a running timer. Going to zero or below ends the rest; no timer running is a no-op. */
+export function adjustRest(d: DraftWorkout, deltaSec: number): DraftWorkout {
+  if (d.restEndsAt === undefined) return d
+  return { ...d, restEndsAt: d.restEndsAt + deltaSec * 1000 }
+}
+
+export function stopRest(d: DraftWorkout): DraftWorkout {
+  const { restEndsAt: _, ...rest } = d
+  return rest
+}
+
+/** Whole seconds left, rounded up so the display hits 0:00 only when the rest is over. Never negative. */
+export function restRemainingSec(endsAt: number, now: number): number {
+  return Math.max(0, Math.ceil((endsAt - now) / 1000))
+}
+
+export function formatClock(sec: number): string {
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 }

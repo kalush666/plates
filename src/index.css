@@ -149,3 +149,12 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .form { grid-row: 1 / -1; display: grid; gap: 0.5rem; overflow-y: auto; align-content: start; }
 .form p { margin: 0.5rem 0 0; }
 .actions.inline { border: 0; padding: 1rem 0 0; }
+
+/* Rest timer */
+.rest { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 1rem; border-top: 1px solid var(--line); background: var(--bg); }
+.rest.flash { background: var(--yellow); color: var(--ink); }
+.rest-time { display: grid; justify-items: center; line-height: 1; }
+.rest-time .num { font-size: 3rem; }
+.rest-time small { color: var(--muted); }
+.rest.flash small { color: var(--ink); }
+.rest-adj { min-width: 64px; min-height: 48px; border: 2px solid currentColor; border-radius: 8px; background: none; font: 600 1.25rem var(--font-num); }
