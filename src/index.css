@@ -408,3 +408,33 @@ h1 { font-size: 1.75rem; }
 .rest-time small { font-size: 0.6875rem; }
 .rest-adj { min-width: 48px; min-height: 36px; font-size: 1rem; }
 .ex-sub.plain { text-transform: none; }
+
+/* Phase 14d: workout screen, flat sections and table rows (no card, no boxed fields) */
+.ex-card { background: none; border-radius: 0; padding: 0.25rem 0 0.375rem; margin: 0; gap: 0; border-top: 1px solid var(--line); }
+.ex-card:first-of-type { border-top: 0; }
+.ex-head { gap: 0.625rem; min-height: 44px; }
+.ex-head h2 { font-size: 1rem; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+.ex-head .thumb { width: 36px; height: 36px; border-radius: 8px; }
+.ex-head .thumb img { width: 36px; height: 36px; object-fit: cover; }
+.ex-sub { font-size: 0.75rem; }
+.chev { font-size: 0.75rem; }
+.set-head { font-size: 0.625rem; min-height: 20px; letter-spacing: 0.06em; }
+.set-head, .set-row { grid-template-columns: 28px 1fr 1fr 1fr 44px 24px; gap: 0; }
+.set-row { min-height: 44px; border-radius: 8px; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.set-row:last-of-type { border-bottom: 0; }
+.set-row.done { background: var(--green-soft); border-bottom-color: transparent; }
+.set-row .cell, .set-row.done .cell { background: none; border-radius: 0; min-height: 44px; font-size: 1.125rem; }
+.set-row .cell:focus { outline: 0; box-shadow: inset 0 -2px 0 var(--blue); }
+.set-row .set-no { font-size: 1rem; }
+.set-row .prev { font-size: 0.8125rem; }
+.set-row .done-btn { width: 44px; min-height: 44px; border: 0; background: none; border-radius: 0; }
+.set-row .done-btn svg { box-sizing: border-box; width: 26px; height: 26px; padding: 5px; border-radius: 50%; border: 1.5px solid var(--line); color: var(--muted); }
+.set-row.done .done-btn { background: none; }
+.set-row.done .done-btn svg { background: var(--green); border-color: var(--green); color: #fff; }
+.set-row .x { font-size: 1.125rem; opacity: 0.6; }
+.set-row.has-pr::after { left: calc(28px + (100% - 28px - 44px - 24px) / 3 + 8px); top: 3px; }
+.ex-card > .btn.tonal.wide { min-height: 40px; border: 0; background: none; color: var(--blue); justify-content: flex-start; padding: 0 0.25rem; font-weight: 600; }
+.title-input { padding-bottom: 0.25rem; }
+.set-row { border-radius: 0; }
+.set-row.done { border-radius: 8px; }
+.ex-card > .btn.tonal.wide { display: flex; justify-content: flex-start; text-align: left; margin-top: 2px; }
