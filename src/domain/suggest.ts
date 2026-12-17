@@ -36,16 +36,16 @@ export function suggestNext(sessions: SessionSet[][], opts: { kind: ExerciseKind
   const weakest = Math.min(...atTop.map((s) => s.reps))
 
   if (weakest >= topReps) {
-    return { kind: 'progress', weightKg: clean(top + opts.incrementKg), reason: `Every set hit ${topReps} reps last time` }
+    return { kind: 'progress', weightKg: clean(top + opts.incrementKg), reason: `All sets hit ${weakest} reps last time` }
   }
   if (sessions.length > STALL_SESSIONS) {
     const best = (ss: SessionSet[]) => Math.max(0, ...ss.map((s) => e1rm(s.weightKg, s.reps)))
     const before = Math.max(...sessions.slice(STALL_SESSIONS).map(best))
     if (sessions.slice(0, STALL_SESSIONS).every((s) => best(s) <= before)) {
-      return { kind: 'deload', weightKg: clean(Math.max(opts.incrementKg, roundTo(top * DELOAD_FACTOR, opts.incrementKg))), reason: `No new best in ${STALL_SESSIONS} sessions. A lighter week can help` }
+      return { kind: 'deload', weightKg: clean(Math.max(opts.incrementKg, roundTo(top * DELOAD_FACTOR, opts.incrementKg))), reason: `No new best in ${STALL_SESSIONS} sessions` }
     }
   }
-  return { kind: 'reps', weightKg: top, reps: weakest + 1, reason: `Your weakest set at this weight was ${weakest} reps` }
+  return { kind: 'reps', weightKg: top, reps: weakest + 1, reason: `Weakest set was ${weakest} reps` }
 }
 
 /** One plate step: 2.5 kg, or 5 lb (as kg). */

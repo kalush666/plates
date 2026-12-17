@@ -44,6 +44,24 @@ describe('draftFromRoutine', () => {
     expect(d.sets.map((s) => [s.exerciseId, s.weightKg, s.reps, s.completedAt])).toEqual([['bench', 80, 5, 0], ['bench', 80, 5, 0], ['fly', 0, 8, 0]])
     expect(d.sets.map((s) => s.order)).toEqual([0, 1, 2])
   })
+
+  it('starts each set at the weight of the same set last time, extra sets at the last weight', () => {
+    const r = setTarget(addExercise(newRoutine('r', 'Push'), 'bench'), 'bench', { targetSets: 4, targetReps: 12 })
+    let n = 0
+    const last = [{ weightKg: 40, reps: 12 }, { weightKg: 42.5, reps: 12 }, { weightKg: 45, reps: 12 }]
+    const d = draftFromRoutine(r, 'w', 10, () => `s${n++}`, new Map([['bench', last[2]]]), new Map([['bench', last]]))
+    expect(d.sets.map((s) => s.weightKg)).toEqual([40, 42.5, 45, 45])
+  })
+
+  it('remembers the rep target, with the low end only for a real range', () => {
+    const r = { ...newRoutine('r', 'Push'), exercises: [
+      { exerciseId: 'a', targetSets: 1, targetReps: 12, repsMin: 8 },
+      { exerciseId: 'b', targetSets: 1, targetReps: 10 },
+      { exerciseId: 'c', targetSets: 1, targetReps: 10, repsMin: 10 },
+    ] }
+    const d = draftFromRoutine(r, 'w', 10, () => 'x', new Map())
+    expect(d.targets).toEqual({ a: { min: 8, max: 12 }, b: { max: 10 }, c: { max: 10 } })
+  })
 })
 
 describe('routineFromSets', () => {

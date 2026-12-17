@@ -70,20 +70,27 @@ export function routineMuscles(r: Routine, exercises: Exercise[]): string[] {
   return [...new Set(r.exercises.flatMap((e) => byId.get(e.exerciseId)?.muscleGroups ?? []))]
 }
 
-/** A pending workout from a routine: targetSets sets per exercise, weights from the last session when known. */
-export function draftFromRoutine(r: Routine, id: string, now: number, newId: () => string, seeds: Map<string, Seed>): DraftWorkout {
+/**
+ * A pending workout from a routine: targetSets sets per exercise. Each set starts at the weight of the same set last
+ * time (`perSet`, working sets in order), so the Previous column and the prefill agree; extra sets and exercises with no
+ * per-set history use the last session's weight (`seeds`). The rep target is remembered for the hint and the header.
+ */
+export function draftFromRoutine(r: Routine, id: string, now: number, newId: () => string, seeds: Map<string, Seed>, perSet: Map<string, Seed[]> = new Map()): DraftWorkout {
   const sets: WorkoutSet[] = []
+  const targets: NonNullable<DraftWorkout['targets']> = {}
   for (const e of r.exercises) {
     const seed = seeds.get(e.exerciseId)
+    const before = perSet.get(e.exerciseId) ?? []
+    targets[e.exerciseId] = { ...(e.repsMin !== undefined && e.repsMin < e.targetReps ? { min: e.repsMin } : {}), max: e.targetReps }
     for (let k = 0; k < e.targetSets; k++) {
       sets.push({
         id: newId(), workoutId: id, exerciseId: e.exerciseId, order: sets.length,
-        weightKg: seed?.weightKg ?? 0, reps: e.targetReps, isWarmup: false, completedAt: 0,
+        weightKg: before[k]?.weightKg ?? seed?.weightKg ?? 0, reps: e.targetReps, isWarmup: false, completedAt: 0,
         ...(e.groupId ? { groupId: e.groupId } : {}),
       })
     }
   }
-  return { ...startDraft(id, r.name, now), sets }
+  return { ...startDraft(id, r.name, now), sets, targets }
 }
 
 const mode = (xs: number[]) => {

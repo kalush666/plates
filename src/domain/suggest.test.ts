@@ -12,6 +12,11 @@ describe('suggestNext', () => {
   it('only looks at the top weight, so a lighter back-off set does not block progress', () => {
     expect(suggestNext([[...s(80, 10, 10), ...s(60, 6)]], o)).toMatchObject({ kind: 'progress', weightKg: 82.5 })
   })
+  it('says what last time actually was, not the ceiling', () => {
+    expect(suggestNext([s(50, 12, 12, 12)], o)).toMatchObject({ kind: 'progress', weightKg: 52.5, reason: 'All sets hit 12 reps last time' })
+    expect(suggestNext([s(50, 12, 12, 12)], { ...o, topReps: 12 })).toMatchObject({ kind: 'progress' })
+    expect(suggestNext([s(50, 10, 10, 10)], { ...o, topReps: 12 })).toMatchObject({ kind: 'reps', reps: 11 })
+  })
   it('otherwise aims for one more rep than the weakest set', () => {
     expect(suggestNext([s(80, 10, 8, 9)], o)).toEqual({ kind: 'reps', weightKg: 80, reps: 9, reason: expect.any(String) })
   })

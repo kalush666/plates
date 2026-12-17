@@ -6,6 +6,8 @@ export interface DraftWorkout {
   sets: WorkoutSet[]
   /** Rest timer end, epoch ms. An end timestamp, never a countdown, so it survives reloads and backgrounding. */
   restEndsAt?: number
+  /** Rep target per exercise when the workout was started from a routine (`min` only for a range such as 8-12). */
+  targets?: Record<string, { min?: number; max: number }>
 }
 
 export interface Seed {
