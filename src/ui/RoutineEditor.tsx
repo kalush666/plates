@@ -1,10 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { addExercise, moveExercise, removeExercise, setTarget, type Routine } from '../domain/routines'
-import { db } from '../db/schema'
+import { DEFAULT_SETTINGS, db, getSettings } from '../db/schema'
 import { getRoutine, saveRoutine } from '../db/routines'
 import type { Exercise } from '../domain/types'
 import { ExercisePicker } from './ExercisePicker'
+import { RestSheet } from './RestSheet'
+import { formatClock } from '../domain/logger'
+import { restSecFor } from '../domain/rest'
 import { ExerciseThumb } from './ExerciseThumb'
 import { Glyph, Icon } from './icons'
 
@@ -13,6 +16,8 @@ export function RoutineEditor({ id, onClose }: { id: string; onClose: () => void
   const library = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e])), [], new Map<string, Exercise>())
   const [name, setName] = useState<string>()
   const [picking, setPicking] = useState(false)
+  const [restFor, setRestFor] = useState<string>()
+  const { restDefaultSec } = useLiveQuery(getSettings, [], DEFAULT_SETTINGS)
   if (!routine) return null
 
   // Same rule as the workout screen: read the latest row inside a transaction, apply a pure fn, write back.
@@ -53,11 +58,15 @@ export function RoutineEditor({ id, onClose }: { id: string; onClose: () => void
                 onChange={(ev) => { const v = ev.target.valueAsNumber; if (v >= 1) void edit((r) => setTarget(r, e.exerciseId, { targetSets: v })) }} /></label>
               <label>Reps <input className="search num-in" type="number" inputMode="numeric" min={1} max={30} value={e.targetReps}
                 onChange={(ev) => { const v = ev.target.valueAsNumber; if (v >= 1) void edit((r) => setTarget(r, e.exerciseId, { targetReps: v })) }} /></label>
+              <button className="tool" aria-label={`Rest ${formatClock(restSecFor(ex, restDefaultSec))}${ex?.restSec ? '' : ' (default)'} for ${nm}`} onClick={() => setRestFor(e.exerciseId)}>
+                <Glyph name="timer" />Rest {formatClock(restSecFor(ex, restDefaultSec))}
+              </button>
             </div>
           </section>
         )
       })}
       <div className="bottom-action"><button className="btn" onClick={() => setPicking(true)}>Add exercise</button></div>
+      {restFor && <RestSheet exerciseId={restFor} name={library.get(restFor)?.name ?? 'this exercise'} restSec={library.get(restFor)?.restSec} defaultSec={restDefaultSec} onClose={() => setRestFor(undefined)} />}
       {picking && <ExercisePicker onPick={(exId) => { setPicking(false); void edit((r) => addExercise(r, exId)) }} onClose={() => setPicking(false)} />}
     </>
   )

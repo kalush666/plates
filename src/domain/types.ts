@@ -14,6 +14,8 @@ export interface Exercise {
   /** How-to steps, from the bundled exercise library. */
   steps?: string[]
   category?: string
+  /** Rest after a set of this exercise, in seconds. Missing = use the default from Settings. */
+  restSec?: number
 }
 
 export interface Workout {

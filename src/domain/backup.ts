@@ -1,7 +1,8 @@
 import type { Exercise, Plan, RestDay, Settings, Template, Unlock, Workout, WorkoutSet } from './types'
 import { toDisplay } from './units'
 
-export const BACKUP_VERSION = 2
+/** 3: exercises may carry `restSec`; settings may carry `showRpe` and `plateKit`. Older files still restore. */
+export const BACKUP_VERSION = 3
 export class BackupError extends Error {}
 
 export interface BackupData {
@@ -38,7 +39,7 @@ export function decodeBackup(text: string): BackupData {
   if ((o.version as number) > BACKUP_VERSION) throw new BackupError('This backup was made by a newer version of Plates. Update the app first.')
   if ((o.version as number) < 1) throw new BackupError('That file is not a Plates backup.')
 
-  list(o, 'exercises', (e) => str(e.id) && str(e.name) && KINDS.includes(e.kind as string) && Array.isArray(e.muscleGroups) && Array.isArray(e.aliases))
+  list(o, 'exercises', (e) => str(e.id) && str(e.name) && KINDS.includes(e.kind as string) && Array.isArray(e.muscleGroups) && Array.isArray(e.aliases) && (e.restSec === undefined || nbr(e.restSec)))
   list(o, 'workouts', (w) => str(w.id) && nbr(w.startedAt) && nbr(w.endedAt) && str(w.name))
   list(o, 'sets', (s) => str(s.id) && str(s.workoutId) && str(s.exerciseId) && nbr(s.weightKg) && nbr(s.reps) && typeof s.isWarmup === 'boolean' && nbr(s.completedAt) && nbr(s.order))
   list(o, 'templates', (t) => str(t.id) && Array.isArray(t.exercises))

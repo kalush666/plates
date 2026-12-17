@@ -21,6 +21,9 @@ import { WorkoutClock } from './WorkoutClock'
 import { ExercisePicker } from './ExercisePicker'
 import { ExerciseHistorySheet } from './ExerciseHistorySheet'
 import { PlateCalculator } from './PlateCalculator'
+import { RestSheet } from './RestSheet'
+import { restSecFor } from '../domain/rest'
+import { formatClock } from '../domain/logger'
 import { kitFor } from '../domain/plates'
 import { MAX_REPS, MAX_WEIGHT, NumField } from './NumField'
 import { useUndo } from './undo'
@@ -35,6 +38,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   const settings = useLiveQuery(getSettings, [], DEFAULT_SETTINGS)
   const { unit } = settings
   const [plates, setPlates] = useState<number>()
+  const [restFor, setRestFor] = useState<string>()
   const [menu, setMenu] = useState(false)
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [picking, setPicking] = useState(false)
@@ -58,11 +62,14 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
     unlockAudio()
     const { restDefaultSec } = await getSettings()
     const now = Date.now()
+    // The exercise's own rest time wins over the Settings default.
+    const exId = (await getDraft())?.sets.find((s) => s.id === setId)?.exerciseId
+    const restSec = restSecFor(exId ? await db.exercises.get(exId) : undefined, restDefaultSec)
     await mutate((d) => {
       const stamp = doneTime(d, now)
       const was = d.sets.find((s) => s.id === setId)
       const next = toggleDone(d, setId, stamp)
-      return was && !isDone(was) ? startRest(next, now, restDefaultSec) : next
+      return was && !isDone(was) ? startRest(next, now, restSec) : next
     })
     // A tap that makes the set a record: pulse the row, chime, and announce it.
     const cur = await getDraft()
@@ -155,6 +162,9 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
               </button>
               {!collapsed && <div className="ex-tools">
                 <button className="tool" onClick={() => setHistory(exId)}><Glyph name="history" />History</button>
+                <button className="tool" aria-label={`Rest ${formatClock(restSecFor(ex, settings.restDefaultSec))}${ex?.restSec ? '' : ' (default)'}`} onClick={() => setRestFor(exId)}>
+                  <Glyph name="timer" />Rest {formatClock(restSecFor(ex, settings.restDefaultSec))}
+                </button>
                 {(ex?.kind ?? 'weighted') === 'weighted' && (
                   <button className="tool" onClick={() => setPlates(toDisplay((sets.find((x) => !isDone(x)) ?? sets.at(-1))?.weightKg ?? 0, unit))}><Glyph name="plates" />Plates</button>
                 )}
@@ -184,6 +194,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
       </footer>
       <div className="sr-only" aria-live="polite">{burst?.text}</div>
       {history && <ExerciseHistorySheet exerciseId={history} onClose={() => setHistory(undefined)} />}
+      {restFor && <RestSheet exerciseId={restFor} name={library.get(restFor)?.name ?? 'this exercise'} restSec={library.get(restFor)?.restSec} defaultSec={settings.restDefaultSec} onClose={() => setRestFor(undefined)} />}
       {plates !== undefined && <PlateCalculator unit={unit} kit={kitFor(settings.plateKit, unit)} initial={plates} onClose={() => setPlates(undefined)} />}
       {picking && <ExercisePicker onPick={pick} onClose={() => setPicking(false)} />}
     </div>

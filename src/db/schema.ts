@@ -32,6 +32,8 @@ export class PlatesDB extends Dexie {
       draft: 'id',
     })
     this.version(2).stores({ restDays: 'date', plan: 'date' })
+    // v3: optional `restSec` on exercises and new settings fields (showRpe, plateKit). No index changes; rows need no rewrite.
+    this.version(3).stores({})
   }
 }
 

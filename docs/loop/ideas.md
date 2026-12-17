@@ -23,7 +23,7 @@ STATUS: DONE (commit 818550f)
 - Effort: S. Risks: extra tap in the logging flow; keep it opt-in.
 
 ## 4. Personal-record celebration moment
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit e76d994)
 - Why: Playful feel is a stated goal and PR detection already exists. A short flat "PR" burst on the set row and a summary of old vs new record at Finish makes PRs feel earned.
 - Changes: ui only plus a small domain helper that returns the previous record value for the set (`pr.ts` already knows it). Honour reduced motion; haptics are not available in iOS PWA, so use a quick visual pulse and optional beep via existing `beep.ts`. Note: design rule says the only non-tap animation is level-up plate; a PR flash is triggered by a tap (Done), so it fits.
 - Effort: S. Risks: no `navigator.vibrate` on iOS Safari.

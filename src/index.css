@@ -728,3 +728,4 @@ label.row.static.setting {
 @keyframes pr-flash { 0% { background: var(--yellow); } 100% { background: var(--green-soft); } }
 @keyframes pr-pop { 0% { transform: scale(1.8); } 60% { transform: scale(0.95); } 100% { transform: scale(1); } }
 .set-row.done .prev { color: var(--fg); }
+.targets { flex-wrap: wrap; align-items: center; }
