@@ -51,6 +51,19 @@ export function updateSet(d: DraftWorkout, setId: string, patch: Partial<Pick<Wo
   return { ...d, sets: d.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) }
 }
 
+/** RPE (rate of perceived exertion) 1 to 10 in half steps. Passing undefined, or the value already set, clears it. */
+export function setRpe(d: DraftWorkout, setId: string, rpe: number | undefined): DraftWorkout {
+  const ok = rpe !== undefined && rpe >= 1 && rpe <= 10
+  return {
+    ...d,
+    sets: d.sets.map((s) => {
+      if (s.id !== setId) return s
+      const { rpe: cur, ...rest } = s
+      return ok && cur !== rpe ? { ...rest, rpe } : rest
+    }),
+  }
+}
+
 /** Tapping Done again un-does it. */
 export function toggleDone(d: DraftWorkout, setId: string, now: number): DraftWorkout {
   return { ...d, sets: d.sets.map((s) => (s.id === setId ? { ...s, completedAt: isDone(s) ? 0 : now } : s)) }

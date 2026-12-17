@@ -52,6 +52,8 @@ export interface Settings {
   installHintDismissed?: boolean
   /** Routine id (or null = rest/none) for each weekday, index 0 = Sunday. */
   schedule?: (string | null)[]
+  /** Show the RPE chips under each set while logging. Off by default. */
+  showRpe?: boolean
   /** Plate calculator: bar weight and plate sizes per display unit (values in that unit). */
   plateKit?: Partial<Record<'kg' | 'lb', { bar: number; plates: number[] }>>
 }

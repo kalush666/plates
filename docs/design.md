@@ -156,3 +156,6 @@ Sheet (`ui/ExerciseHistory.tsx`, lazy-loaded so uPlot only loads on open) with r
 
 ### Plate calculator (idea 2)
 "Plates" in the exercise tools row (weighted exercises) opens a sheet: total weight (pre-filled from the first unfinished set), the plates for one side drawn in plate colours and written out ("Each side: 1 × 25, 1 × 5"), and a note when the plates cannot make the weight exactly ("closest loadable"). `domain/plates.ts` `platesPerSide(target, bar, available)` picks the fewest plates that reach the heaviest loadable weight not above the target (exact, not greedy). Settings has Bar weight and a chip per plate size (`settings.plateKit[unit]`, values in the display unit, defaults 20 kg bar / 45 lb bar). Assumes any number of pairs per size.
+
+### RPE per set (idea 3)
+Off by default; Settings > "Log effort (RPE)" (a switch). When on, every working set gets a second line under its row: chips 6 to 10, tap again to clear (`domain/logger.ts` `setRpe`, stored in the existing `WorkoutSet.rpe`). Warm-ups have none. RPE shows as `@8` in exercise history and goes out in the Strong CSV export (column RPE) and in backups; imports already carried it. XP, PRs and charts ignore it.

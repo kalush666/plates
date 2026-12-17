@@ -11,7 +11,7 @@ STATUS: DONE (commit 56fba7b)
 - Effort: M. Risks: none for offline; keep chart lazy-loaded.
 
 ## 2. Plate calculator
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit 76e16e0)
 - Why: At the bar you need "what plates per side for 82.5 kg". Hevy and Strong include it; saves mental maths.
 - Changes: domain: pure `platesPerSide(target, bar, available)` (greedy, handles kg/lb). settings: bar weight (20 kg default) and plate inventory. ui: small sheet from the weight field (long-press or a plate icon) drawing plates in plate colours.
 - Effort: S. Risks: gyms differ (15 kg bars, 1.25 plates), so settings must be editable.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatElapsed, doneTime, addSet, adjustRest, draftFromSets, formatClock, restRemainingSec, startRest, stopRest, exerciseOrder, finalize, removeSet, seedFromHistory, startDraft, step, toggleDone, updateSet } from './logger'
+import { formatElapsed, doneTime, addSet, adjustRest, draftFromSets, formatClock, restRemainingSec, startRest, stopRest, exerciseOrder, finalize, removeSet, seedFromHistory, startDraft, step, toggleDone, updateSet, setRpe } from './logger'
 import type { WorkoutSet } from './types'
 
 const d0 = () => startDraft('w1', 'Push', 1000)
@@ -122,5 +122,20 @@ describe('formatElapsed', () => {
     expect(formatElapsed(12_000)).toBe('0:00:12')
     expect(formatElapsed(3_725_000)).toBe('1:02:05')
     expect(formatElapsed(-5)).toBe('0:00:00')
+  })
+})
+
+describe('setRpe', () => {
+  const d = addSet(d0(), 'bench', 's1')
+  it('sets, replaces, and clears by tapping the same value or undefined', () => {
+    const a = setRpe(d, 's1', 8)
+    expect(a.sets[0].rpe).toBe(8)
+    expect(setRpe(a, 's1', 9).sets[0].rpe).toBe(9)
+    expect('rpe' in setRpe(a, 's1', 8).sets[0]).toBe(false)
+    expect('rpe' in setRpe(a, 's1', undefined).sets[0]).toBe(false)
+  })
+  it('ignores out-of-range values and other sets', () => {
+    expect('rpe' in setRpe(d, 's1', 11).sets[0]).toBe(false)
+    expect(setRpe(d, 'nope', 8)).toEqual(d)
   })
 })

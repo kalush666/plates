@@ -63,6 +63,10 @@ export function Settings({ settings }: { settings: SettingsData }) {
             {[...new Set([...REST_CHOICES, settings.restDefaultSec])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{formatClock(s)}</option>)}
           </Select>
         </label></li>
+        <li><button className="row static setting switch" role="switch" aria-checked={!!settings.showRpe} onClick={() => void saveSettings({ showRpe: !settings.showRpe })}>
+          <span className="stack"><span className="t">Log effort (RPE)</span><span className="muted s">Adds an RPE 6 to 10 row under each set</span></span>
+          <span className="track" aria-hidden="true"><span className="knob" /></span>
+        </button></li>
       </ul>
 
       <h2 className="section">Plate calculator</h2>

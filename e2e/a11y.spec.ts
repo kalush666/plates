@@ -88,6 +88,12 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Back to Workouts' }).click()
     await page.getByRole('button', { name: /^More actions/ }).first().click(); await screen(page, 'Routine menu')
 
+    // RPE on, so the workout screens below include the RPE rows
+    await tab('You'); await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('switch', { name: /Log effort/ }).click()
+    await expect(page.getByRole('switch', { name: /Log effort/ })).toHaveAttribute('aria-checked', 'true')
+    await screen(page, 'Settings (RPE on)')
+
     // A workout: picker, create form, logging with the rest timer, finish
     await tab('Home')
     await page.getByRole('button', { name: 'Start workout' }).click()

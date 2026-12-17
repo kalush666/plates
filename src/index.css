@@ -708,3 +708,15 @@ label.row.static.setting {
 .plate-text .t { font-size: 1.0625rem; }
 .setting-block { padding: 10px 0; }
 .setting-block .chips { margin-top: 8px; }
+
+/* RPE row (opt-in) and switch */
+.set-row .rpe-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 0; padding: 0 0 2px 0; }
+.set-row .rpe-label { width: 44px; font: 700 0.75rem var(--font-body); letter-spacing: 0.06em; color: var(--fg); }
+.set-row .rpe-chip { flex: 1; min-width: 44px; max-width: 64px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--fg); font-size: 1.125rem; font-weight: 600; text-align: center; }
+.set-row .rpe-chip[aria-pressed='true'] { background: var(--blue); color: #fff; }
+.row.switch { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; background: none; border: 0; color: var(--fg); font: inherit; }
+.switch .track { flex: none; width: 48px; height: 28px; border-radius: 14px; border: 2px solid var(--edge); display: flex; align-items: center; padding: 2px; }
+.switch .knob { width: 20px; height: 20px; border-radius: 50%; background: var(--edge); transition: transform 0.15s; }
+.switch[aria-checked='true'] .track { background: var(--blue); border-color: var(--blue); }
+.switch[aria-checked='true'] .knob { background: #fff; transform: translateX(20px); }
+@media (prefers-reduced-motion: reduce) { .switch .knob { transition: none; } }

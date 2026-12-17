@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import {
-  addSet, adjustRest, doneTime, exerciseOrder, finalize, isDone, removeSet, setsFor, startRest, stopRest, toggleDone, updateSet,
+  addSet, adjustRest, doneTime, exerciseOrder, finalize, isDone, removeSet, setRpe, setsFor, startRest, stopRest, toggleDone, updateSet,
   type DraftWorkout,
 } from '../domain/logger'
 import type { WorkoutSet } from '../domain/types'
@@ -151,7 +151,8 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
               {!collapsed && <ExerciseSets
                 exId={exId} kind={ex?.kind} unit={unit} sets={sets} prs={prs}
                 onPatch={(id, patch) => mutate((d) => updateSet(d, id, patch))}
-                onToggle={toggle} onRemove={remove} onAdd={() => pick(exId)}
+                onToggle={toggle} onRemove={remove} onAdd={() => pick(exId)} showRpe={!!settings.showRpe}
+                onRpe={(id, v) => mutate((d) => setRpe(d, id, v))}
               />}
             </section>
           )
@@ -183,11 +184,13 @@ function LastTime({ exerciseId, muscle, unit }: { exerciseId: string; muscle?: s
   return <>{muscle}{seed ? ` · last ${fmtWeight(seed.weightKg, unit)} × ${seed.reps}` : ''}</>
 }
 
+const RPE_VALUES = [6, 7, 8, 9, 10]
+
 type Patch = Partial<Pick<WorkoutSet, 'weightKg' | 'reps' | 'isWarmup'>>
 
 /** Set rows for one exercise: Previous (tap to copy), typed weight and reps, and the check. */
-function ExerciseSets({ exId, kind, unit, sets, prs, onPatch, onToggle, onRemove, onAdd }: {
-  exId: string; kind?: Exercise['kind']; unit: Unit; sets: WorkoutSet[]; prs: Map<string, unknown>
+function ExerciseSets({ exId, kind, unit, sets, prs, showRpe, onRpe, onPatch, onToggle, onRemove, onAdd }: {
+  exId: string; kind?: Exercise['kind']; unit: Unit; sets: WorkoutSet[]; prs: Map<string, unknown>; showRpe: boolean; onRpe: (id: string, rpe: number | undefined) => void
   onPatch: (id: string, patch: Patch) => void; onToggle: (id: string) => void; onRemove: (id: string) => void; onAdd: () => void
 }) {
   const prev = useLiveQuery(() => lastSets(exId), [exId], [])
@@ -214,6 +217,14 @@ function ExerciseSets({ exId, kind, unit, sets, prs, onPatch, onToggle, onRemove
               <Glyph name="check" />
             </button>
             <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => onRemove(s.id)}><Glyph name="x" /></button>
+            {showRpe && !s.isWarmup && (
+              <span className="rpe-row" role="group" aria-label={`Set ${i + 1} effort (RPE)`}>
+                <span className="rpe-label" aria-hidden="true">RPE</span>
+                {RPE_VALUES.map((v) => (
+                  <button key={v} className="rpe-chip num" aria-pressed={s.rpe === v} aria-label={`RPE ${v}`} onClick={() => onRpe(s.id, s.rpe === v ? undefined : v)}>{v}</button>
+                ))}
+              </span>
+            )}
           </div>
         )
       })}
