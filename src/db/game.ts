@@ -1,0 +1,46 @@
+import { analyze, summarize, type FinishSummary, type GameState } from '../domain/game'
+import { isDone, type DraftWorkout } from '../domain/logger'
+import { findPrs } from '../domain/pr'
+import type { PrKind } from '../domain/types'
+import { db, getSettings, type PlatesDB } from './schema'
+
+/** Derive the whole game state from the stored log. Nothing but unlock timestamps is cached. */
+export async function loadGame(d: PlatesDB = db, now = Date.now()): Promise<GameState> {
+  const [workouts, sets, exercises, settings] = await Promise.all([
+    d.workouts.toArray(), d.sets.toArray(), d.exercises.toArray(), getSettings(d),
+  ])
+  return analyze({ workouts, sets, exercises, bodyweightKg: settings.bodyweightKg, weeklyGoal: settings.weeklyGoal, now })
+}
+
+/**
+ * Save a finished workout, record newly earned unlocks and clear the draft in one transaction.
+ * Returns what the Finish screen shows.
+ */
+export async function finishWorkout(f: DraftWorkout, d: PlatesDB = db): Promise<FinishSummary> {
+  return d.transaction('rw', [d.workouts, d.sets, d.draft, d.exercises, d.settings, d.unlocks], async () => {
+    const now = f.workout.endedAt
+    const before = await loadGame(d, now)
+    await d.workouts.put(f.workout)
+    await d.sets.bulkPut(f.sets)
+    await d.draft.delete('current')
+    const after = await loadGame(d, now)
+    const have = new Set(await d.unlocks.toCollection().primaryKeys() as string[])
+    const summary = summarize(before, after, f.workout.id, f.sets, have)
+    await d.unlocks.bulkPut(summary.unlocked.map((achievementId) => ({ achievementId, unlockedAt: now })))
+    return summary
+  })
+}
+
+/** Records the in-progress workout's done sets would set, for the "PR" badge on a row. */
+export async function draftPrs(draft: DraftWorkout, d: PlatesDB = db): Promise<Map<string, PrKind[]>> {
+  const done = draft.sets.filter(isDone)
+  if (!done.length) return new Map()
+  const ids = [...new Set(done.map((s) => s.exerciseId))]
+  const [history, exercises, settings] = await Promise.all([
+    d.sets.where('exerciseId').anyOf(ids).toArray(), d.exercises.bulkGet(ids), getSettings(d),
+  ])
+  const workouts = await d.workouts.bulkGet([...new Set(history.map((s) => s.workoutId))])
+  const ex = new Map(exercises.flatMap((e) => (e ? [[e.id, e] as const] : [])))
+  const known = workouts.flatMap((w) => (w ? [w] : []))
+  return findPrs([...known, draft.workout], [...history, ...done], ex, settings.bodyweightKg).sets
+}

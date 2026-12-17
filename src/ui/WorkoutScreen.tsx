@@ -4,7 +4,9 @@ import {
   addSet, adjustRest, exerciseOrder, finalize, isDone, removeSet, setsFor, startRest, stopRest, toggleDone, updateSet,
   type DraftWorkout,
 } from '../domain/logger'
-import { clearDraft, getDraft, lastSeed, saveDraft, saveFinished } from '../db/repo'
+import { draftPrs, finishWorkout } from '../db/game'
+import { clearDraft, getDraft, lastSeed, saveDraft } from '../db/repo'
+import type { FinishSummary } from '../domain/game'
 import { db, getSettings } from '../db/schema'
 import { unlockAudio } from './beep'
 import { RestTimer } from './RestTimer'
@@ -12,9 +14,10 @@ import { ExercisePicker } from './ExercisePicker'
 import { Stepper, type Field } from './Stepper'
 import { useUndo } from './undo'
 
-export function WorkoutScreen({ draft }: { draft: DraftWorkout }) {
+export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFinished: (s: FinishSummary) => void }) {
   const offerUndo = useUndo()
   const names = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e.name])), [], new Map<string, string>())
+  const prs = useLiveQuery(() => draftPrs(draft), [draft], new Map())
   const [editing, setEditing] = useState<{ setId: string; field: Field } | null>(null)
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState('')
@@ -46,7 +49,7 @@ export function WorkoutScreen({ draft }: { draft: DraftWorkout }) {
   const finish = async () => {
     const f = finalize(draft, Date.now())
     if (!f) return setError('Mark at least one set as done to finish.')
-    await saveFinished(f)
+    onFinished(await finishWorkout(f))
   }
 
   const discard = async () => {
@@ -80,7 +83,7 @@ export function WorkoutScreen({ draft }: { draft: DraftWorkout }) {
                   aria-label={`Set ${i + 1}${s.isWarmup ? ', warm-up' : ''}. Tap to toggle warm-up`}
                   onClick={() => mutate((d) => updateSet(d, s.id, { isWarmup: !s.isWarmup }))}
                 >{s.isWarmup ? 'W' : i + 1}</button>
-                <button className="num val" onClick={() => setEditing({ setId: s.id, field: 'weightKg' })}>{s.weightKg}<small> kg</small></button>
+                <button className="num val" onClick={() => setEditing({ setId: s.id, field: 'weightKg' })}>{s.weightKg}<small> kg</small>{prs.has(s.id) && <b className="pr" aria-label="Personal record"> PR</b>}</button>
                 <button className="num val" onClick={() => setEditing({ setId: s.id, field: 'reps' })}>{s.reps}<small> reps</small></button>
                 <button className="done-btn" aria-pressed={isDone(s)} onClick={() => toggle(s.id)}>{isDone(s) ? '✓' : 'Done'}</button>
                 <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => remove(s.id)}>×</button>

@@ -158,3 +158,18 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .rest-time small { color: var(--muted); }
 .rest.flash small { color: var(--ink); }
 .rest-adj { min-width: 64px; min-height: 48px; border: 2px solid currentColor; border-radius: 8px; background: none; font: 600 1.25rem var(--font-num); }
+
+/* Gamification */
+.big { font-size: 1.25rem; margin: 0.5rem 0; }
+.big .num { font-size: 2.5rem; }
+.left { margin: 0; }
+.left .num { font-size: 1.5rem; }
+.pr { color: var(--yellow); font: 600 1rem var(--font-num); }
+.field { display: grid; gap: 0.25rem; margin-top: 0.75rem; }
+.ach:not(.got) { opacity: 0.7; }
+.barbell { display: flex; align-items: center; height: 28px; }
+.barbell .collar { flex: none; width: 14px; height: 28px; background: var(--red); border-radius: 2px; }
+.barbell .bar { flex: 1; height: 8px; background: var(--line); }
+.barbell .fill { display: block; height: 100%; background: var(--red); }
+.barbell .collar.slide { animation: plate-on 0.5s ease-out; }
+@keyframes plate-on { from { transform: translateX(120px); opacity: 0; } to { transform: none; opacity: 1; } }
