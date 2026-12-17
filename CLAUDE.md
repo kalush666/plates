@@ -39,3 +39,7 @@ Tabs: Today, History, Progress, You. Tap targets >= 44pt.
 ## Phases
 0 plan, 1 scaffold, 2 logging, 3 exercise library, 4 rest timer, 5 gamification, 6 progress, 7 import/export, 8 polish+ship.
 One phase at a time; commit, then stop.
+
+## Conventions learned
+- Draft edits go through `mutate()` in WorkoutScreen: read the latest draft from Dexie, apply a pure `domain/logger` fn, write back. Never edit from stale React state.
+- Destructive actions (delete workout, remove set, discard) act immediately and call `useUndo()` for a 5 s undo bar.

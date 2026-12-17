@@ -1,0 +1,94 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import {
+  addSet, exerciseOrder, finalize, isDone, removeSet, setsFor, toggleDone, updateSet,
+  type DraftWorkout,
+} from '../domain/logger'
+import { clearDraft, getDraft, lastSeed, saveDraft, saveFinished } from '../db/repo'
+import { db } from '../db/schema'
+import { ExercisePicker } from './ExercisePicker'
+import { Stepper, type Field } from './Stepper'
+import { useUndo } from './undo'
+
+export function WorkoutScreen({ draft }: { draft: DraftWorkout }) {
+  const offerUndo = useUndo()
+  const names = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e.name])), [], new Map<string, string>())
+  const [editing, setEditing] = useState<{ setId: string; field: Field } | null>(null)
+  const [picking, setPicking] = useState(false)
+  const [error, setError] = useState('')
+
+  // Always read the latest draft from the DB so quick taps never overwrite each other with stale state.
+  const mutate = async (fn: (d: DraftWorkout) => DraftWorkout) => {
+    const cur = await getDraft()
+    if (cur) await saveDraft(fn(cur))
+  }
+
+  const pick = async (exerciseId: string) => {
+    setPicking(false)
+    const seed = await lastSeed(exerciseId)
+    await mutate((d) => addSet(d, exerciseId, crypto.randomUUID(), seed))
+  }
+
+  const finish = async () => {
+    const f = finalize(draft, Date.now())
+    if (!f) return setError('Mark at least one set as done to finish.')
+    await saveFinished(f)
+  }
+
+  const discard = async () => {
+    const snapshot = draft
+    await clearDraft()
+    offerUndo('Workout discarded', () => saveDraft(snapshot))
+  }
+
+  const remove = async (setId: string) => {
+    const snapshot = draft
+    await mutate((d) => removeSet(d, setId))
+    offerUndo('Set removed', () => saveDraft(snapshot))
+  }
+
+  const editingSet = editing && draft.sets.find((s) => s.id === editing.setId)
+
+  return (
+    <div className="app">
+      <main className="screen">
+        <input
+          className="title-input h1" aria-label="Workout name" value={draft.workout.name}
+          onChange={(e) => mutate((d) => ({ ...d, workout: { ...d.workout, name: e.target.value } }))}
+        />
+        {exerciseOrder(draft).map((exId) => (
+          <section key={exId} className="exercise">
+            <h2>{names.get(exId) ?? 'Exercise'}</h2>
+            {setsFor(draft, exId).map((s, i) => (
+              <div key={s.id} className={`set-row${isDone(s) ? ' done' : ''}`}>
+                <button
+                  className="set-no num" aria-pressed={s.isWarmup}
+                  aria-label={`Set ${i + 1}${s.isWarmup ? ', warm-up' : ''}. Tap to toggle warm-up`}
+                  onClick={() => mutate((d) => updateSet(d, s.id, { isWarmup: !s.isWarmup }))}
+                >{s.isWarmup ? 'W' : i + 1}</button>
+                <button className="num val" onClick={() => setEditing({ setId: s.id, field: 'weightKg' })}>{s.weightKg}<small> kg</small></button>
+                <button className="num val" onClick={() => setEditing({ setId: s.id, field: 'reps' })}>{s.reps}<small> reps</small></button>
+                <button className="done-btn" aria-pressed={isDone(s)} onClick={() => mutate((d) => toggleDone(d, s.id, Date.now()))}>{isDone(s) ? '✓' : 'Done'}</button>
+                <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => remove(s.id)}>×</button>
+              </div>
+            ))}
+            <button className="link" onClick={() => pick(exId)}>Add set</button>
+          </section>
+        ))}
+        {error && <p role="alert" className="error">{error}</p>}
+      </main>
+      <footer className="actions">
+        <button className="btn secondary" onClick={() => setPicking(true)}>Add exercise</button>
+        <button className="btn" onClick={finish}>Finish</button>
+        <button className="link" onClick={discard}>Discard</button>
+      </footer>
+      {picking && <ExercisePicker onPick={pick} onClose={() => setPicking(false)} />}
+      {editing && editingSet && (
+        <Stepper
+          field={editing.field} value={editingSet[editing.field]} onClose={() => setEditing(null)}
+          onChange={(v) => mutate((d) => updateSet(d, editing.setId, { [editing.field]: v }))}
+        />
+      )}
+    </div>
+  )
+}

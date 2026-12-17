@@ -1,11 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie'
+import type { DraftWorkout } from '../domain/logger'
 import type { Exercise, Settings, Template, Unlock, Workout, WorkoutSet } from '../domain/types'
 
 /** Single-row table holding the in-progress workout so it survives reloads. */
-export interface Draft {
+export interface Draft extends DraftWorkout {
   id: 'current'
-  workout: Workout
-  sets: WorkoutSet[]
 }
 
 export const DEFAULT_SETTINGS: Settings = { unit: 'kg', weeklyGoal: 3, restDefaultSec: 90 }

@@ -1,0 +1,41 @@
+import { seedFromHistory, type DraftWorkout, type Seed } from '../domain/logger'
+import type { Workout, WorkoutSet } from '../domain/types'
+import { db, type PlatesDB } from './schema'
+
+export const getDraft = (d: PlatesDB = db) => d.draft.get('current')
+export const saveDraft = (draft: DraftWorkout, d: PlatesDB = db) => d.draft.put({ ...draft, id: 'current' })
+export const clearDraft = (d: PlatesDB = db) => d.draft.delete('current')
+
+/** Write workout + sets and clear the draft atomically: all or nothing. */
+export async function saveFinished(f: DraftWorkout, d: PlatesDB = db): Promise<void> {
+  await d.transaction('rw', d.workouts, d.sets, d.draft, async () => {
+    await d.workouts.put(f.workout)
+    await d.sets.bulkPut(f.sets)
+    await d.draft.delete('current')
+  })
+}
+
+export interface Removed { workout: Workout; sets: WorkoutSet[] }
+
+export async function deleteWorkout(id: string, d: PlatesDB = db): Promise<Removed | undefined> {
+  return d.transaction('rw', d.workouts, d.sets, async () => {
+    const workout = await d.workouts.get(id)
+    if (!workout) return undefined
+    const sets = await d.sets.where('workoutId').equals(id).toArray()
+    await d.sets.where('workoutId').equals(id).delete()
+    await d.workouts.delete(id)
+    return { workout, sets }
+  })
+}
+
+export const restoreWorkout = (r: Removed, d: PlatesDB = db) => saveFinished({ workout: r.workout, sets: r.sets }, d)
+
+/** Numbers from this exercise's most recent finished session. */
+export async function lastSeed(exerciseId: string, d: PlatesDB = db): Promise<Seed | undefined> {
+  const recent = await d.sets.where('[exerciseId+completedAt]').between([exerciseId, 1], [exerciseId, Infinity]).reverse().limit(50).toArray()
+  if (!recent.length) return undefined
+  const lastWorkout = recent[0].workoutId
+  return seedFromHistory(recent.filter((s) => s.workoutId === lastWorkout).reverse())
+}
+
+export const recentWorkouts = (n: number, d: PlatesDB = db) => d.workouts.orderBy('startedAt').reverse().limit(n).toArray()
