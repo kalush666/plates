@@ -340,6 +340,7 @@ test('exercise history: sessions, records, from the workout and from Progress', 
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText('60 × 8')).toBeVisible()
   await expect(dialog.getByLabel('Records')).toContainText('Heaviest')
+  await expect(dialog.getByLabel('Records')).toContainText(/Heaviest\s*60 kg/) // stats carry their unit
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Finish' }).click()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
@@ -599,6 +600,7 @@ test('streak at risk after 6 pm offers a rest day, a personal best shows in You,
   await page.reload()
   const risk = page.getByRole('region', { name: 'Streak at risk' })
   await expect(risk).toContainText('streak is at risk')
+  await expect(page.locator('section.notice')).toHaveCount(1) // the install tip waits its turn
   await risk.getByRole('button', { name: 'Rest day' }).click()
   await expect(risk).toHaveCount(0)
   await expect(page.getByRole('status')).toContainText('Marked as rest day')
@@ -842,6 +844,8 @@ test('quests and medals: a finished workout completes the goal quest, earns the 
   await expect(page.getByText(/[1-3] quests? completed/)).toBeVisible() // the goal quest, plus any rotating one this workout also met
   await expect(page.getByText('Locked')).toHaveCount(5)
   await expect(page.locator('.quest.got').first()).toBeVisible()
+  // the medal date uses the app's short format ("Thu, Dec 17"), not the locale's numeric one
+  await expect(page.locator('.ach.got .muted').last()).toHaveText(/^[A-Z][a-z]{2},? .*\d{1,2}/)
   // a second workout does not celebrate the medal again
   await nav.getByRole('button', { name: 'Home' }).click()
   await page.getByRole('button', { name: 'Start workout' }).click()
@@ -886,6 +890,13 @@ test('import plan: preview, 7 routines, schedule, undo, twice adds nothing, bad 
   for (const [i, d] of days.entries()) await expect(page.getByLabel(d, { exact: true })).toContainText(`Day ${i + 1}`)
   await expect(page.getByLabel('Sunday', { exact: true }).locator('option:checked')).toHaveText('Day 1 - Chest + Biceps')
   await expect(page.getByLabel('Saturday', { exact: true }).locator('option:checked')).toContainText('Day 7')
+
+  // Home with a plan today: one Start action (the card's), one banner at a time
+  await nav.getByRole('button', { name: 'Home' }).click()
+  await expect(page.getByRole('button', { name: /^Start Day \d/ })).toBeVisible()
+  await expect(page.locator('.card-actions .btn')).toHaveText('Start')
+  await expect(page.getByRole('button', { name: 'Start workout' })).toHaveCount(0)
+  expect(await page.locator('section.notice').count()).toBeLessThanOrEqual(1)
 
   // Importing the same file again adds nothing
   await nav.getByRole('button', { name: 'You' }).click()

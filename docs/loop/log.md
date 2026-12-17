@@ -45,3 +45,9 @@ Tests: see the final check in the hand-off report.
 
 ## 2026-12-17 Coder: plan import
 Owner can import his own 7-day split: `fixtures/my-split.plan.json` (source text `fixtures/my-split.md`) via You > Data > Import plan. New: `domain/planFile.ts`, `db/importPlan.ts`, `ui/PlanImport.tsx`, optional `repsMin` on routine entries. Decisions: alternatives pick the first option (Squat, Pull-up, Barbell curl, Close-grip bench press, Barbell row, Lying leg curl, Chest press machine); hanging leg raise 3 x 15; unknown exercises (Chest-supported row, Single-arm cable row) become custom with guessed muscle/equipment; re-import reuses identical routines. Tests: unit (planFile, importPlan) and E2E (import, schedule, twice, undo, bad file) plus a11y preview in dark and light.
+
+## 2026-12-17 Coder: cycle 2 fixes
+Fixed (commits in order): per-set prefill, rep targets and honest hint text (60cee44); lighter workout screen: one More menu per exercise (History, Rest, Plates for barbell only), one-line hint, RPE chips only after Done with a compact value, outlined set number, "Prev" header (1d1abcb); precached woff2 fonts plus an offline cold-start E2E; Home single Start action and one banner at a time; units in history stats, medal dates; slim backup v7 with restore of v1/v2/v5/v6 files; Finish level bar at real progress. See `docs/design.md` "Cycle 2 fixes".
+Skipped: nothing from review.md. Dropping the `.woff` fallback was not done: fontsource's CSS lists woff2 first and only woff2 is precached, so offline works without touching the vendor CSS. Ideas 16-26 not built (proposed only).
+Found on the way: a bare `getByRole('button', { name: 'More' })` in E2E now also matches "More for <exercise>" (made exact). Quests used `Date.now()` in render (lint purity warning, now state).
+Screens: /tmp/claude-0/s/946500928500/scratchpad/cycle2/ (before-* and after-* of the workout screen, 390 dark with RPE on, plus 320 and more).

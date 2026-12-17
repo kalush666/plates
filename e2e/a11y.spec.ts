@@ -173,6 +173,13 @@ for (const scheme of ['dark', 'light'] as const) {
     await (await chooser).setFiles(fileURLToPath(new URL('../fixtures/my-split.plan.json', import.meta.url)))
     await expect(page.getByRole('dialog', { name: 'Import plan' })).toBeVisible()
     await screen(page, 'Import plan preview')
+    await page.getByRole('dialog', { name: 'Import plan' }).getByRole('button', { name: /^Import 7/ }).click()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Home' }).click()
+    await screen(page, 'Home with a plan')
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Workouts' }).click()
+    await page.getByRole('button', { name: /^Start/ }).first().click()
+    await expect(page.getByRole('button', { name: /^More for/ }).first()).toBeVisible()
+    await screen(page, 'Workout from a plan (hint, ranges, menus)')
   })
 }
 
