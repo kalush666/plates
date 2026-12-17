@@ -1,0 +1,106 @@
+import { normalize } from './exercises'
+import { startDraft, type DraftWorkout, type Seed } from './logger'
+import type { Exercise, Template, Workout, WorkoutSet } from './types'
+
+export type Routine = Template
+type Entry = Template['exercises'][number]
+
+export const DEFAULT_TARGET_SETS = 3
+export const DEFAULT_TARGET_REPS = 8
+export const MAX_TARGET = 30
+
+const clamp = (n: number) => Math.min(MAX_TARGET, Math.max(1, Math.round(n)))
+
+export function newRoutine(id: string, name = 'New routine'): Routine {
+  return { id, name, exercises: [] }
+}
+
+export const addExercise = (r: Routine, exerciseId: string): Routine =>
+  r.exercises.some((e) => e.exerciseId === exerciseId)
+    ? r
+    : { ...r, exercises: [...r.exercises, { exerciseId, targetSets: DEFAULT_TARGET_SETS, targetReps: DEFAULT_TARGET_REPS }] }
+
+export const removeExercise = (r: Routine, exerciseId: string): Routine =>
+  ({ ...r, exercises: r.exercises.filter((e) => e.exerciseId !== exerciseId) })
+
+export function moveExercise(r: Routine, exerciseId: string, delta: -1 | 1): Routine {
+  const i = r.exercises.findIndex((e) => e.exerciseId === exerciseId)
+  const j = i + delta
+  if (i < 0 || j < 0 || j >= r.exercises.length) return r
+  const list = [...r.exercises]
+  ;[list[i], list[j]] = [list[j], list[i]]
+  return { ...r, exercises: list }
+}
+
+export const setTarget = (r: Routine, exerciseId: string, patch: Partial<Pick<Entry, 'targetSets' | 'targetReps'>>): Routine => ({
+  ...r,
+  exercises: r.exercises.map((e) => e.exerciseId === exerciseId
+    ? { ...e, targetSets: clamp(patch.targetSets ?? e.targetSets), targetReps: clamp(patch.targetReps ?? e.targetReps) }
+    : e),
+})
+
+/** Muscle groups the routine trains, in order of first appearance. */
+export function routineMuscles(r: Routine, exercises: Exercise[]): string[] {
+  const byId = new Map(exercises.map((e) => [e.id, e]))
+  return [...new Set(r.exercises.flatMap((e) => byId.get(e.exerciseId)?.muscleGroups ?? []))]
+}
+
+/** A pending workout from a routine: targetSets sets per exercise, weights from the last session when known. */
+export function draftFromRoutine(r: Routine, id: string, now: number, newId: () => string, seeds: Map<string, Seed>): DraftWorkout {
+  const sets: WorkoutSet[] = []
+  for (const e of r.exercises) {
+    const seed = seeds.get(e.exerciseId)
+    for (let k = 0; k < e.targetSets; k++) {
+      sets.push({
+        id: newId(), workoutId: id, exerciseId: e.exerciseId, order: sets.length,
+        weightKg: seed?.weightKg ?? 0, reps: e.targetReps, isWarmup: false, completedAt: 0,
+      })
+    }
+  }
+  return { ...startDraft(id, r.name, now), sets }
+}
+
+const mode = (xs: number[]) => {
+  const n = new Map<number, number>()
+  for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1)
+  return [...n.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0]
+}
+
+/** Routine shaped like one logged workout: its exercises in order, working sets counted, most common rep count. */
+export function routineFromSets(id: string, name: string, sets: WorkoutSet[]): Routine {
+  const working = [...sets].filter((s) => !s.isWarmup).sort((a, b) => a.order - b.order)
+  const order: string[] = []
+  const by = new Map<string, WorkoutSet[]>()
+  for (const s of working) {
+    if (!by.has(s.exerciseId)) { by.set(s.exerciseId, []); order.push(s.exerciseId) }
+    by.get(s.exerciseId)!.push(s)
+  }
+  return {
+    id, name: name.trim() || 'Workout',
+    exercises: order.map((exerciseId) => {
+      const ss = by.get(exerciseId)!
+      return { exerciseId, targetSets: clamp(ss.length), targetReps: clamp(mode(ss.map((s) => s.reps))) }
+    }),
+  }
+}
+
+/**
+ * One routine per distinct workout name, from that name's most recent workout.
+ * Names already used by `existingNames` are skipped; workouts with no working sets are ignored.
+ */
+export function routinesFromWorkouts(workouts: Workout[], sets: WorkoutSet[], existingNames: string[], newId: () => string): Routine[] {
+  const taken = new Set(existingNames.map(normalize))
+  const latest = new Map<string, Workout>()
+  for (const w of workouts) {
+    const key = normalize(w.name)
+    if (!key || taken.has(key)) continue
+    const cur = latest.get(key)
+    if (!cur || w.startedAt > cur.startedAt) latest.set(key, w)
+  }
+  const out: Routine[] = []
+  for (const w of [...latest.values()].sort((a, b) => a.name.localeCompare(b.name))) {
+    const r = routineFromSets(newId(), w.name, sets.filter((s) => s.workoutId === w.id))
+    if (r.exercises.length) out.push(r)
+  }
+  return out
+}

@@ -1,4 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { saveWorkoutAsRoutine } from '../db/routines'
 import { ACHIEVEMENTS } from '../domain/achievements'
 import type { FinishSummary as Summary } from '../domain/game'
 import type { PrKind } from '../domain/types'
@@ -9,6 +11,7 @@ const KIND_LABEL: Record<PrKind, string> = { e1rm: 'Estimated 1RM', heaviest: 'H
 
 export function FinishSummary({ summary, onClose }: { summary: Summary; onClose: () => void }) {
   const names = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e.name])), [], new Map<string, string>())
+  const [saved, setSaved] = useState(false)
   const leveledUp = summary.levelAfter > summary.levelBefore
   return (
     <div className="app">
@@ -45,6 +48,7 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
             </ul>
           </section>
         )}
+        <button className="link" disabled={saved} onClick={async () => setSaved(!!(await saveWorkoutAsRoutine(summary.workoutId)))}>{saved ? 'Saved as routine' : 'Save as routine'}</button>
       </main>
       <footer className="actions"><button className="btn" onClick={onClose}>Done</button></footer>
     </div>

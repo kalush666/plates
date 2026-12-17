@@ -4,6 +4,7 @@ import { ACHIEVEMENTS } from '../domain/achievements'
 import { CsvError, parseWorkoutCsv, type ParseResult, type Unit } from '../domain/csv'
 import { buildImport, matchNames, type Resolution } from '../domain/importer'
 import { applyImport, type WelcomeBack } from '../db/importExport'
+import { createRoutinesFromWorkouts } from '../db/routines'
 import { db, getSettings } from '../db/schema'
 
 const day = (t: number) => new Date(t).toLocaleDateString()
@@ -25,6 +26,7 @@ export function ImportFlow({ text, onClose }: { text: string; onClose: () => voi
   const [choices, setChoices] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [welcome, setWelcome] = useState<WelcomeBack>()
+  const [importedIds, setImportedIds] = useState<string[]>([])
 
   const unit = unitPick ?? lib?.unit ?? 'kg'
   const { result, error } = useMemo(() => parse(text, unit), [text, unit])
@@ -37,12 +39,12 @@ export function ImportFlow({ text, onClose }: { text: string; onClose: () => voi
     [result, lib, matches, resolutions],
   )
 
-  if (welcome) return <Welcome w={welcome} onClose={onClose} />
+  if (welcome) return <Welcome w={welcome} workoutIds={importedIds} onClose={onClose} />
   if (error) return (<><h1>Import</h1><p role="alert" className="error">{error}</p><button className="btn" onClick={onClose}>Back</button></>)
   if (!result || !lib || !plan) return null
 
   const unknown = matches.filter((m) => !m.exerciseId)
-  const run = async () => { setBusy(true); setWelcome(await applyImport(plan)) }
+  const run = async () => { setBusy(true); setImportedIds(plan.workouts.map((w) => w.id)); setWelcome(await applyImport(plan)) }
   const times = result.workouts.map((w) => w.startedAt)
 
   return (
@@ -92,7 +94,8 @@ export function ImportFlow({ text, onClose }: { text: string; onClose: () => voi
   )
 }
 
-function Welcome({ w, onClose }: { w: WelcomeBack; onClose: () => void }) {
+function Welcome({ w, workoutIds, onClose }: { w: WelcomeBack; workoutIds: string[]; onClose: () => void }) {
+  const [made, setMade] = useState<number>()
   return (
     <>
       <h1>Welcome back</h1>
@@ -108,6 +111,9 @@ function Welcome({ w, onClose }: { w: WelcomeBack; onClose: () => void }) {
           </ul>
         </>
       )}
+      <button className="link" disabled={made !== undefined} onClick={async () => setMade(await createRoutinesFromWorkouts(workoutIds))}>
+        {made === undefined ? 'Create routines from these workouts' : `${made} ${made === 1 ? 'routine' : 'routines'} created`}
+      </button>
       <div className="bottom-action"><button className="btn" onClick={onClose}>Done</button></div>
     </>
   )
