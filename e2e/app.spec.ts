@@ -1,5 +1,11 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
+
+/** The per-exercise menu: open it from the exercise header, then pick a row (History, Rest time, Plates). */
+const tool = async (page: Page, name: string | RegExp) => {
+  await page.getByRole('button', { name: /^More for/ }).first().click()
+  await page.getByRole('dialog').getByRole('button', { name }).click()
+}
 
 const fixture = (n: string) => fileURLToPath(new URL(`../fixtures/${n}`, import.meta.url))
 
@@ -189,7 +195,7 @@ test('library: a large catalogue is searchable, with icons, and credits are list
   await page.getByPlaceholder(/search/i).fill('bench press')
   await expect(page.locator('.sheet .thumb img').first()).toBeVisible() // a licensed photo
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Discard workout' }).click()
   await page.getByRole('button', { name: 'You' }).click()
   await page.getByRole('button', { name: 'Credits' }).click()
@@ -253,7 +259,7 @@ test('workout controls have 44px hit areas', async ({ page }) => {
   await addBench(page)
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   for (const loc of [
-    page.getByRole('button', { name: 'More' }), page.getByRole('button', { name: 'Finish' }), page.getByLabel('Workout name'),
+    page.getByRole('button', { name: 'More', exact: true }), page.getByRole('button', { name: 'Finish' }), page.getByLabel('Workout name'),
     page.getByRole('button', { name: /^Remove set 1/ }), page.getByRole('button', { name: /^Set 1\. Type/ }),
     page.getByRole('button', { name: 'Subtract 30 seconds' }), page.getByRole('button', { name: 'Add 30 seconds' }), page.getByRole('button', { name: 'Skip' }),
   ]) {
@@ -329,7 +335,7 @@ test('exercise history: sessions, records, from the workout and from Progress', 
   await page.getByRole('button', { name: 'Finish' }).click()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await logBench('65', '5')
-  await page.getByRole('button', { name: 'History' }).click()
+  await tool(page, 'History')
   const dialog = page.getByRole('dialog', { name: /Bench press history/i })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText('60 × 8')).toBeVisible()
@@ -348,7 +354,7 @@ test('plate calculator: plates per side from the set weight, and the bar is edit
   await page.goto('/')
   await addBench(page)
   await page.getByLabel('Set 1 weight (kg)').fill('82.5')
-  await page.getByRole('button', { name: 'Plates' }).click()
+  await tool(page, 'Plates')
   const dialog = page.getByRole('dialog', { name: 'Plate calculator' })
   await expect(dialog.getByLabel(/Total weight/)).toHaveValue('82.5')
   await expect(dialog).toContainText('Each side: 1 × 25, 1 × 5, 1 × 1.25')
@@ -358,7 +364,7 @@ test('plate calculator: plates per side from the set weight, and the bar is edit
   await expect(dialog).toContainText('Each side: 1 × 25, 1 × 15')
   await page.keyboard.press('Escape')
   // Settings: a 15 kg bar and no 15 kg plates.
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Discard workout' }).click()
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'You' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
@@ -368,7 +374,7 @@ test('plate calculator: plates per side from the set weight, and the bar is edit
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Home' }).click()
   await addBench(page)
   await page.getByLabel('Set 1 weight (kg)').fill('100')
-  await page.getByRole('button', { name: 'Plates' }).click()
+  await tool(page, 'Plates')
   await expect(page.getByRole('dialog')).toContainText('Each side: 2 × 20, 1 × 2.5')
 })
 
@@ -376,7 +382,7 @@ test('RPE is opt-in: off hides it, on adds a chip row per set that is saved and 
   await page.goto('/')
   await addBench(page)
   await expect(page.getByRole('group', { name: /effort/ })).toHaveCount(0)
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Discard workout' }).click()
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'You' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
@@ -385,20 +391,24 @@ test('RPE is opt-in: off hides it, on adds a chip row per set that is saved and 
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Home' }).click()
   await addBench(page)
   await page.getByLabel('Set 1 weight (kg)').fill('60')
+  await expect(page.getByRole('group', { name: /effort/ })).toHaveCount(0) // not under a set that is not done
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
   const group = page.getByRole('group', { name: 'Set 1 effort (RPE)' })
   await group.getByRole('button', { name: 'RPE 8' }).click()
-  await expect(group.getByRole('button', { name: 'RPE 8' })).toHaveAttribute('aria-pressed', 'true')
-  await group.getByRole('button', { name: 'RPE 9' }).click()
-  await expect(group.getByRole('button', { name: 'RPE 8' })).toHaveAttribute('aria-pressed', 'false')
-  await group.getByRole('button', { name: 'RPE 9' }).click() // tap again clears
-  await expect(group.getByRole('button', { name: 'RPE 9' })).toHaveAttribute('aria-pressed', 'false')
-  await group.getByRole('button', { name: 'RPE 7' }).click()
+  // picking closes the row and leaves a compact value; tap it to change
+  await expect(group).toHaveCount(0)
+  await page.getByRole('button', { name: /Set 1 effort RPE 8/ }).click()
+  await expect(page.getByRole('group', { name: 'Set 1 effort (RPE)' }).getByRole('button', { name: 'RPE 8' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'RPE 8' }).click() // tap the chosen value again clears it
+  await expect(page.getByRole('button', { name: /Set 1 effort RPE/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Set done, tap to undo' }).click()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
-  // The tap saves asynchronously: wait until the saved draft shows the set as done before reloading.
-  await expect(page.getByRole('button', { name: 'Set done, tap to undo' })).toBeVisible()
+  await page.getByRole('group', { name: 'Set 1 effort (RPE)' }).getByRole('button', { name: 'RPE 7' }).click()
+  // The tap saves asynchronously: wait until the saved draft shows the value before reloading.
+  await expect(page.getByRole('button', { name: /Set 1 effort RPE 7/ })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('group', { name: 'Set 1 effort (RPE)' }).getByRole('button', { name: 'RPE 7' })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: 'History' }).click()
+  await expect(page.getByRole('button', { name: /Set 1 effort RPE 7/ })).toBeVisible()
+  await tool(page, 'History')
   await expect(page.getByRole('dialog')).toContainText('No history yet')
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Finish' }).click()
@@ -436,21 +446,23 @@ test('personal record: pulse and note on the set, old and new values at Finish, 
 test('per-exercise rest: own time wins over the default, and it can be set from the routine editor', async ({ page }) => {
   await page.goto('/')
   await addBench(page)
-  await expect(page.getByRole('button', { name: /^Rest 1:30 \(default\)/ })).toBeVisible()
-  await page.getByRole('button', { name: /^Rest \d/ }).click()
+  await page.getByRole('button', { name: /^More for/ }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Rest time\s*1:30 \(default\)/ })).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: /^Rest time/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Rest time' })
   await dialog.getByRole('button', { name: '3:00', exact: true }).click()
   await expect(dialog.getByRole('button', { name: '3:00', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await dialog.getByRole('button', { name: 'Done' }).click()
-  await expect(page.getByRole('button', { name: /^Rest 3:00$/ })).toBeVisible()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByRole('timer', { name: 'Rest timer' })).toContainText(/2:5\d|3:00/)
   // clear it again: back to the default
-  await page.getByRole('button', { name: /^Rest \d/ }).click()
+  await tool(page, /^Rest time/)
   await page.getByRole('dialog', { name: 'Rest time' }).getByRole('button', { name: /^Default/ }).click()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: /^Rest 1:30 \(default\)/ })).toBeVisible()
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: /^More for/ }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Rest time\s*1:30 \(default\)/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Discard workout' }).click()
   // routine editor shows and edits the same value
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Workouts' }).click()
@@ -718,7 +730,7 @@ test('smart suggestion: a tappable hint, never applied by itself, and it can be 
   // off in Settings
   await page.getByLabel('Set 1 weight (kg)').fill('60')
   await expect(hint).toBeVisible()
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Discard workout' }).click()
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'You' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
@@ -769,7 +781,7 @@ test('deep links: start, rest day and a routine open straight into the action', 
   // a running workout is not replaced by another link
   await page.goto('/#/start')
   await expect(page.getByRole('status')).toContainText('already in progress')
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Discard workout' }).click()
 
   await page.goto('/#/rest-day')

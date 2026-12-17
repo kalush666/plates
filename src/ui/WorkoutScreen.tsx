@@ -22,6 +22,7 @@ import { ExercisePicker } from './ExercisePicker'
 import { ExerciseHistorySheet } from './ExerciseHistorySheet'
 import { SetSheet } from './SetSheet'
 import { setNoteText, setTypeLabel, setTypeMark, setTypeOf } from '../domain/setTypes'
+import { ExerciseMenu } from './ExerciseMenu'
 import { PlateCalculator } from './PlateCalculator'
 import { RestSheet } from './RestSheet'
 import { restSecFor } from '../domain/rest'
@@ -42,6 +43,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   const { unit } = settings
   const [plates, setPlates] = useState<number>()
   const [restFor, setRestFor] = useState<string>()
+  const [menuFor, setMenuFor] = useState<string>()
   const [menu, setMenu] = useState(false)
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [picking, setPicking] = useState(false)
@@ -164,31 +166,25 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
           return (
            <Fragment key={exId}>
             <section className="ex-card">
-              <button className="ex-head" aria-expanded={!collapsed} onClick={() => setToggled({ ...toggled, [exId]: !collapsed })}>
-                {ex && <ExerciseThumb exercise={ex} />}
-                <span className="grow">
-                  <h2>{ex?.name ?? 'Exercise'}</h2>
-                  <span className={`muted ex-sub${collapsed ? ' plain' : ''}`}>{collapsed
-                    ? `${sets.filter(isDone).length} ${sets.filter(isDone).length === 1 ? 'set' : 'sets'}${best && best.weightKg > 0 ? ` · ${fmtWeight(best.weightKg, unit)} top` : ''}`
-                    : <LastTime exerciseId={exId} muscle={ex?.muscleGroups[0]} unit={unit} />}</span>
-                </span>
-                <Glyph name="chevron" className={`chev${collapsed ? '' : ' open'}`} />
-              </button>
-              {!collapsed && <div className="ex-tools">
-                <button className="tool" onClick={() => setHistory(exId)}><Glyph name="history" />History</button>
-                <button className="tool" aria-label={`Rest ${formatClock(restSecFor(ex, settings.restDefaultSec))}${ex?.restSec ? '' : ' (default)'}`} onClick={() => setRestFor(exId)}>
-                  <Glyph name="timer" />Rest {formatClock(restSecFor(ex, settings.restDefaultSec))}
+              <div className="ex-head">
+                <button className="ex-toggle" aria-expanded={!collapsed} onClick={() => setToggled({ ...toggled, [exId]: !collapsed })}>
+                  {ex && <ExerciseThumb exercise={ex} />}
+                  <span className="grow">
+                    <h2>{ex?.name ?? 'Exercise'}</h2>
+                    <span className={`muted ex-sub${collapsed ? ' plain' : ''}`}>{collapsed
+                      ? `${sets.filter(isDone).length} ${sets.filter(isDone).length === 1 ? 'set' : 'sets'}${best && best.weightKg > 0 ? ` · ${fmtWeight(best.weightKg, unit)} top` : ''}`
+                      : <LastTime exerciseId={exId} muscle={ex?.muscleGroups[0]} unit={unit} target={draft.targets?.[exId]} />}</span>
+                  </span>
+                  <Glyph name="chevron" className={`chev${collapsed ? '' : ' open'}`} />
                 </button>
-                {(ex?.kind ?? 'weighted') === 'weighted' && (
-                  <button className="tool" onClick={() => setPlates(toDisplay((sets.find((x) => !isDone(x)) ?? sets.at(-1))?.weightKg ?? 0, unit))}><Glyph name="plates" />Plates</button>
-                )}
-              </div>}
+                <button className="icon-btn more-btn" aria-label={`More for ${ex?.name ?? 'exercise'}`} aria-haspopup="dialog" onClick={() => setMenuFor(exId)}><Glyph name="more" /></button>
+              </div>
               {!collapsed && <ExerciseSets
                 exId={exId} kind={ex?.kind} unit={unit} sets={sets} prs={prs}
                 onPatch={(id, patch) => mutate((d) => updateSet(d, id, patch))}
                 onToggle={toggle} onRemove={remove} onAdd={() => pick(exId)} onDetail={setDetail} showRpe={!!settings.showRpe} burstId={burst?.id}
                 suggest={settings.suggestions !== false} onApply={(patch) => mutate((d) => patchOpenSets(d, exId, patch))}
-                onRpe={(id, v) => mutate((d) => setRpe(d, id, v))}
+                onRpe={(id, v) => mutate((d) => setRpe(d, id, v))} topReps={draft.targets?.[exId]?.max}
               />}
             </section>
             {!collapsed && nextId !== undefined && (joined
@@ -223,6 +219,17 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
       </footer>
       <div className="sr-only" aria-live="polite">{burst?.text}</div>
       {history && <ExerciseHistorySheet exerciseId={history} onClose={() => setHistory(undefined)} />}
+      {menuFor && (() => {
+        const ex = library.get(menuFor)
+        return <ExerciseMenu
+          name={ex?.name ?? 'Exercise'} restText={`${formatClock(restSecFor(ex, settings.restDefaultSec))}${ex?.restSec ? '' : ' (default)'}`}
+          showPlates={ex?.equipment === 'barbell'}
+          onHistory={() => { setMenuFor(undefined); setHistory(menuFor) }}
+          onRest={() => { setMenuFor(undefined); setRestFor(menuFor) }}
+          onPlates={() => { const sets = setsFor(draft, menuFor); setMenuFor(undefined); setPlates(toDisplay((sets.find((x) => !isDone(x)) ?? sets.at(-1))?.weightKg ?? 0, unit)) }}
+          onClose={() => setMenuFor(undefined)}
+        />
+      })()}
       {restFor && <RestSheet exerciseId={restFor} name={library.get(restFor)?.name ?? 'this exercise'} restSec={library.get(restFor)?.restSec} defaultSec={settings.restDefaultSec} onClose={() => setRestFor(undefined)} />}
       {plates !== undefined && <PlateCalculator unit={unit} kit={kitFor(settings.plateKit, unit)} initial={plates} onClose={() => setPlates(undefined)} />}
       {detail && draft.sets.some((s) => s.id === detail) && (
@@ -233,10 +240,11 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   )
 }
 
-/** "Last time: 60 kg x 8", or the main muscle when there is no history yet. */
-function LastTime({ exerciseId, muscle, unit }: { exerciseId: string; muscle?: string; unit: Unit }) {
+/** "Chest · 8-12 reps · last 45 kg × 12": main muscle, the routine's rep target and the last session. */
+function LastTime({ exerciseId, muscle, unit, target }: { exerciseId: string; muscle?: string; unit: Unit; target?: { min?: number; max: number } }) {
   const seed = useLiveQuery(() => lastSeed(exerciseId), [exerciseId])
-  return <>{muscle}{seed ? ` · last ${fmtWeight(seed.weightKg, unit)} × ${seed.reps}` : ''}</>
+  const reps = target ? ` · ${target.min ? `${target.min}-${target.max}` : target.max} reps` : ''
+  return <>{muscle}{reps}{seed ? ` · last ${fmtWeight(seed.weightKg, unit)} × ${seed.reps}` : ''}</>
 }
 
 const RPE_VALUES = [6, 7, 8, 9, 10]
@@ -244,16 +252,18 @@ const RPE_VALUES = [6, 7, 8, 9, 10]
 type Patch = Partial<Pick<WorkoutSet, 'weightKg' | 'reps'>>
 
 /** Set rows for one exercise: Previous (tap to copy), typed weight and reps, and the check. */
-function ExerciseSets({ exId, kind, unit, sets, prs, burstId, showRpe, suggest, onApply, onRpe, onPatch, onToggle, onRemove, onAdd, onDetail }: {
-  exId: string; kind?: Exercise['kind']; unit: Unit; sets: WorkoutSet[]; prs: Map<string, PrDetail[]>; burstId?: string; showRpe: boolean; suggest: boolean; onApply: (patch: Patch) => void; onRpe: (id: string, rpe: number | undefined) => void
+function ExerciseSets({ exId, kind, unit, topReps, sets, prs, burstId, showRpe, suggest, onApply, onRpe, onPatch, onToggle, onRemove, onAdd, onDetail }: {
+  exId: string; kind?: Exercise['kind']; unit: Unit; topReps?: number; sets: WorkoutSet[]; prs: Map<string, PrDetail[]>; burstId?: string; showRpe: boolean; suggest: boolean; onApply: (patch: Patch) => void; onRpe: (id: string, rpe: number | undefined) => void
   onPatch: (id: string, patch: Patch) => void; onToggle: (id: string) => void; onRemove: (id: string) => void; onAdd: () => void; onDetail: (id: string) => void
 }) {
   const prev = useLiveQuery(() => lastSets(exId), [exId], [])
   const sessions = useLiveQuery(() => recentSessions(exId), [exId], [])
-  const hint = suggest ? suggestNext(sessions, { kind: kind ?? 'weighted', incrementKg: incrementFor(unit) }) : undefined
+  const hint = suggest ? suggestNext(sessions, { kind: kind ?? 'weighted', incrementKg: incrementFor(unit), ...(topReps ? { topReps } : {}) }) : undefined
   const open = sets.find((x) => !isDone(x))
   // Offer it only while there is a set to change and it would change something.
   const showHint = hint && open && (open.weightKg !== hint.weightKg || (hint.kind === 'reps' && open.reps !== hint.reps))
+  // RPE chips show for the set just finished (or one reopened from its RPE line), never under every set.
+  const [rpeOpen, setRpeOpen] = useState<string>()
   const slot = new Map<string, number>()
   sets.filter((x) => !x.isWarmup).forEach((x, n) => slot.set(x.id, n))
   return (
@@ -261,10 +271,10 @@ function ExerciseSets({ exId, kind, unit, sets, prs, burstId, showRpe, suggest, 
       {hint && showHint && (
         <button className="suggest" onClick={() => onApply(hint.kind === 'reps' ? { weightKg: hint.weightKg, reps: hint.reps } : { weightKg: hint.weightKg })}>
           <Glyph name={hint.kind === 'deload' ? 'down' : 'up'} size={18} />
-          <span className="stack"><span className="t">{suggestionText(hint, unit)}</span><span className="muted s">{hint.reason}</span></span>
+          <span className="t">{suggestionText(hint, unit)}</span><span className="muted s">{hint.reason}</span>
         </button>
       )}
-      <div className="set-head" aria-hidden="true"><span>Set</span><span>Previous</span><span>{unit}</span><span>Reps</span><span /><span /></div>
+      <div className="set-head" aria-hidden="true"><span>Set</span><span>Prev</span><span>{unit}</span><span>Reps</span><span /><span /></div>
       {sets.map((s, i) => {
         const p = prev[slot.get(s.id) ?? -1]
         const type = setTypeOf(s)
@@ -281,20 +291,22 @@ function ExerciseSets({ exId, kind, unit, sets, prs, burstId, showRpe, suggest, 
             </button>
             <NumField value={toDisplay(s.weightKg, unit)} label={`Set ${i + 1} weight (${unit})`} decimal max={toDisplay(MAX_WEIGHT, unit)} blankZero={(kind ?? 'weighted') === 'weighted'} placeholder={unit} onCommit={(n) => onPatch(s.id, { weightKg: toKg(n, unit) })} />
             <NumField value={s.reps} label={`Set ${i + 1} reps`} max={MAX_REPS} onCommit={(n) => onPatch(s.id, { reps: n })} />
-            <button className="done-btn" aria-label={isDone(s) ? 'Set done, tap to undo' : 'Done'} aria-pressed={isDone(s)} onClick={() => onToggle(s.id)}>
+            <button className="done-btn" aria-label={isDone(s) ? 'Set done, tap to undo' : 'Done'} aria-pressed={isDone(s)} onClick={() => { if (showRpe && !isDone(s) && !s.isWarmup) setRpeOpen(s.id); else if (rpeOpen === s.id) setRpeOpen(undefined); onToggle(s.id) }}>
               <Glyph name="check" />
             </button>
             <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => onRemove(s.id)}><Glyph name="x" /></button>
             {prs.has(s.id) && <span className="pr-note">{headlinePrs(prs.get(s.id)!).map((h) => describePr(h, unit)).join(' · ')}</span>}
             {noteText && <button className="set-note" aria-label={`Set ${i + 1} note: ${noteText}. Edit`} onClick={() => onDetail(s.id)}>{noteText}</button>}
-            {showRpe && !s.isWarmup && (
+            {showRpe && !s.isWarmup && isDone(s) && (rpeOpen === s.id ? (
               <span className="rpe-row" role="group" aria-label={`Set ${i + 1} effort (RPE)`}>
                 <span className="rpe-label" aria-hidden="true">RPE</span>
                 {RPE_VALUES.map((v) => (
-                  <button key={v} className="rpe-chip num" aria-pressed={s.rpe === v} aria-label={`RPE ${v}`} onClick={() => onRpe(s.id, s.rpe === v ? undefined : v)}>{v}</button>
+                  <button key={v} className="rpe-chip num" aria-pressed={s.rpe === v} aria-label={`RPE ${v}`} onClick={() => { onRpe(s.id, s.rpe === v ? undefined : v); setRpeOpen(undefined) }}>{v}</button>
                 ))}
               </span>
-            )}
+            ) : s.rpe !== undefined && (
+              <button className="rpe-val" aria-label={`Set ${i + 1} effort RPE ${s.rpe}. Change`} onClick={() => setRpeOpen(s.id)}>RPE {s.rpe}</button>
+            ))}
           </div>
         )
       })}

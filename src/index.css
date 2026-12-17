@@ -819,3 +819,28 @@ label.row.static.setting {
 .quest .num-s { font: 600 1rem var(--font-num); flex: none; }
 .section .s { font: 400 0.875rem var(--font-body); margin-left: 6px; }
 .quest:not(.got) .icon { filter: grayscale(1); }
+
+/* Phase 18 (cycle 2): lighter workout screen. One "more" per exercise, one-line hint, RPE only when asked, tappable set number. */
+.ex-head { display: flex; align-items: center; gap: 0; width: 100%; min-height: 52px; }
+.ex-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0; background: none; border: 0; text-align: left; color: inherit; }
+.ex-toggle .grow { display: grid; }
+.ex-toggle .chev { margin-left: auto; }
+.more-btn { flex: none; width: 44px; height: 44px; margin: 0; background: none; border: 0; color: var(--muted); }
+.more-btn .glyph { color: var(--fg); }
+.row .trail-text { flex: none; font-size: 0.9375rem; }
+.row .row-label .glyph { color: var(--link); }
+.suggest { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--fg); text-align: left; white-space: nowrap; overflow: hidden; }
+.suggest .glyph { flex: none; color: var(--link); }
+.suggest .t { flex: none; font: 700 0.9375rem var(--font-body); color: var(--link); }
+.suggest .s { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.8125rem; }
+.set-row .set-no { justify-content: flex-start; }
+.set-row .set-no { position: relative; }
+.set-row .set-no::before { content: ''; position: absolute; left: 0; top: 50%; width: 28px; height: 28px; transform: translateY(-50%); border: 1.5px solid var(--edge); border-radius: 8px; }
+.set-row .set-no { padding-left: 0; text-indent: 0; width: 100%; }
+.set-row .set-no > * { position: relative; }
+.set-row .set-no { display: grid; grid-template-columns: 28px auto; align-items: center; justify-items: center; gap: 6px; }
+.set-row .set-no.marked::before { border-color: var(--accent-text); }
+.set-row .rpe-val { grid-column: 1 / -1; justify-self: start; min-height: 44px; margin: 0 0 0 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--link); font: 700 0.9375rem var(--font-body); }
+.set-row .rpe-row { padding: 0 0 4px; }
+.set-row .rpe-chip { border: 0; background: none; color: var(--fg); margin: 0; }
+.set-row .rpe-chip[aria-pressed='true'] { background: var(--blue); border-color: var(--blue); color: #fff; }
