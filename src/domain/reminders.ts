@@ -46,3 +46,10 @@ export function backupReminderText(lastBackupAt: number | undefined, now: number
     ? 'Your workouts are only on this phone and not backed up yet.'
     : `Last backup ${daysAgoText(lastBackupAt, now)}. Your workouts are only on this phone.`
 }
+
+export type NoticeKind = 'risk' | 'recap' | 'backup' | 'install'
+
+/** Home shows one banner at a time: the most urgent first (streak at risk, weekly recap, backup, install tip). */
+export function pickNotice(due: Record<NoticeKind, boolean>): NoticeKind | undefined {
+  return (['risk', 'recap', 'backup', 'install'] as const).find((k) => due[k])
+}

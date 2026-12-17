@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { backupDue, backupReminderText } from '../domain/reminders'
+import { backupDue, backupReminderText, pickNotice } from '../domain/reminders'
 import { backUpNow } from './backup'
 import { db, getSettings, saveSettings } from '../db/schema'
 import { addDays, computeStreak, dayKey, streakAtRisk, weekStart } from '../domain/streak'
@@ -34,16 +34,17 @@ export function Notices() {
   const showBackup = backupDue(workouts, s.lastBackupAt, now)
   const showRecap = !!prev && recapDue(now, prev.summary, s.recapDismissed)
   const dismissRecap = () => saveSettings({ recapDismissed: prevStart })
+  const shown = pickNotice({ risk: atRisk, recap: showRecap, backup: showBackup, install: showInstall })
   const backUp = async () => { await backUpNow() }
   return (
     <>
-      {atRisk && (
+      {shown === 'risk' && (
         <section aria-label="Streak at risk" className="notice">
           <p>Your day streak is at risk. Log a workout or take a rest day today to keep it.</p>
           <button className="link" onClick={restToday}>Rest day</button>
         </section>
       )}
-      {showRecap && prev && (
+      {shown === 'recap' && prev && (
         <section aria-label="Weekly recap" className="notice">
           <p>Last week: <span className="num">{prev.summary.workouts}</span> of {prev.summary.goal} workouts{prev.summary.prs > 0 ? `, ${prev.summary.prs} ${prev.summary.prs === 1 ? 'PR' : 'PRs'}` : ''}.</p>
           <button className="link" onClick={() => setRecapOpen(true)}>See recap</button>
@@ -55,13 +56,13 @@ export function Notices() {
           <WeekRecap start={prevStart} />
         </Sheet>
       )}
-      {showInstall && (
+      {shown === 'install' && (
         <section aria-label="Install" className="notice">
           <p>Add Plates to your Home Screen: tap Share, then Add to Home Screen. It runs offline and keeps your data safer.</p>
           <button className="link" onClick={() => saveSettings({ installHintDismissed: true })}>Got it</button>
         </section>
       )}
-      {showBackup && (
+      {shown === 'backup' && (
         <section aria-label="Backup" className="notice">
           <p>{backupReminderText(s.lastBackupAt, now)}</p>
           <button className="link" onClick={backUp}>Back up now</button>

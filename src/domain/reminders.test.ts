@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BACKUP_REMINDER_MS, backupDue, backupFileName, backupReminderText, backupStatus, daysAgoText } from './reminders'
+import { BACKUP_REMINDER_MS, backupDue, backupFileName, backupReminderText, backupStatus, pickNotice, daysAgoText } from './reminders'
 
 describe('backupDue', () => {
   const now = 1_700_000_000_000
@@ -29,5 +29,16 @@ describe('backup status and file name', () => {
   it('words the Home reminder', () => {
     expect(backupReminderText(undefined, at(17))).toContain('not backed up yet')
     expect(backupReminderText(at(1), at(17))).toContain('16 days ago')
+  })
+})
+
+describe('pickNotice', () => {
+  const none = { risk: false, recap: false, backup: false, install: false }
+  it('shows nothing when nothing is due', () => expect(pickNotice(none)).toBeUndefined())
+  it('shows only the most urgent banner', () => {
+    expect(pickNotice({ risk: true, recap: true, backup: true, install: true })).toBe('risk')
+    expect(pickNotice({ ...none, recap: true, backup: true, install: true })).toBe('recap')
+    expect(pickNotice({ ...none, backup: true, install: true })).toBe('backup')
+    expect(pickNotice({ ...none, install: true })).toBe('install')
   })
 })

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { dayRange, plannedFor } from '../domain/calendar'
 import { draftFromSets, startDraft } from '../domain/logger'
 import { musclesOfSets } from '../domain/muscles'
@@ -19,7 +19,7 @@ import { WorkoutEditor } from './WorkoutEditor'
 const fmtDate = (k: string) => new Date(keyToTime(k)).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
 
 /** The selected day: what was done, what is planned, and the one action that fits. */
-export function DayCard({ date, today }: { date: string; today: string }) {
+export function DayCard({ date, today, onStartCard }: { date: string; today: string; onStartCard?: (has: boolean) => void }) {
   const offerUndo = useUndo()
   const [choosing, setChoosing] = useState(false)
   const [editing, setEditing] = useState<string>()
@@ -32,6 +32,10 @@ export function DayCard({ date, today }: { date: string; today: string }) {
     const sets = (await Promise.all(workouts.map((w) => db.sets.where('workoutId').equals(w.id).toArray()))).flat()
     return { workouts, sets, isRest: !!rest, plans: new Map(plan ? [[date, plan.templateId]] : []), routines, exercises, settings }
   }, [date])
+  // Tell Home when the card has its own Start button, so the screen never shows two Start actions.
+  const hasStart = !!data && date === today && data.workouts.length === 0 && !data.isRest
+    && !!data.routines.find((r) => r.id === plannedFor(date, data.plans, data.settings.schedule))
+  useEffect(() => { onStartCard?.(hasStart); return () => onStartCard?.(false) }, [hasStart, onStartCard])
   if (!data) return null
 
   const { workouts, sets, isRest, routines, exercises, settings } = data
@@ -95,7 +99,7 @@ export function DayCard({ date, today }: { date: string; today: string }) {
               {planned.exercises.length > 4 && <li className="muted">+{planned.exercises.length - 4} more</li>}
             </ul>
             <div className="card-actions">
-              {isToday && <button className="btn" onClick={() => void startRoutine(planned.id)}>Start {planned.name}</button>}
+              {isToday && <button className="btn" aria-label={`Start ${planned.name}`} onClick={() => void startRoutine(planned.id)}>Start</button>}
               <button className="link" onClick={() => setChoosing(true)}>Change</button>
             </div>
           </div>

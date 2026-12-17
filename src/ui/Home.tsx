@@ -17,6 +17,7 @@ export function Home() {
   const game = useLiveQuery(async () => { await Promise.all([db.workouts.count(), db.restDays.count()]); return loadGame() }, [])
   const left = game?.streak.remainingThisWeek ?? 0
   const [fromFriday] = useState(() => [5, 6, 0].includes(new Date().getDay()))
+  const [cardStarts, setCardStarts] = useState(false)
   const startEmpty = () => saveDraft(startDraft(crypto.randomUUID(), 'Workout', Date.now()))
   return (
     <>
@@ -24,10 +25,10 @@ export function Home() {
       {game && <LevelBadge game={game} />}
       {fromFriday && left > 0 && <p className="left"><span className="num">{left}</span> <span className="muted">to go this week</span></p>}
       <WeekStrip today={today} selected={selected} onSelect={setSelected} />
-      <DayCard date={selected} today={today} />
+      <DayCard date={selected} today={today} onStartCard={setCardStarts} />
       <RecentWorkouts onSelect={setSelected} />
       <Notices />
-      <div className="bottom-action"><button className="btn" onClick={startEmpty}>Start workout</button></div>
+      {!cardStarts && <div className="bottom-action"><button className="btn" onClick={startEmpty}>Start workout</button></div>}
     </>
   )
 }
