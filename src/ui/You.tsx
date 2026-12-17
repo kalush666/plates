@@ -9,11 +9,13 @@ import { ImportFlow } from './ImportFlow'
 import { Credits } from './Credits'
 import { Memories } from './Memories'
 import { Settings } from './Settings'
+import { RecapScreen } from './RecapScreen'
 import { Glyph, Icon, type IconName } from './icons'
 
-type View = 'main' | 'settings' | 'data' | 'achievements' | 'credits'
+type View = 'main' | 'recap' | 'settings' | 'data' | 'achievements' | 'credits'
 const ROWS: { view: Exclude<View, 'main'>; label: string; icon: IconName }[] = [
   { view: 'achievements', label: 'Achievements', icon: 'trophy' },
+  { view: 'recap', label: 'Weekly recap', icon: 'calendar' },
   { view: 'settings', label: 'Settings', icon: 'settings' },
   { view: 'data', label: 'Data', icon: 'data' },
   { view: 'credits', label: 'Credits', icon: 'info' },
@@ -35,6 +37,7 @@ export function You() {
       <>
         <button className="back" aria-label="Back to You" onClick={() => setView('main')}><Glyph name="back" />You</button>
         <h1>{title}</h1>
+        {view === 'recap' && <RecapScreen />}
         {view === 'settings' && <Settings settings={settings} />}
         {view === 'data' && <DataSection onImport={setCsv} />}
         {view === 'credits' && <Credits />}

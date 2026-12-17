@@ -259,3 +259,32 @@ for (const scheme of ['dark', 'light'] as const) {
     await screen(page, 'History with PR pills')
   })
 }
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`weekly recap card, sheet and screen pass the checks (${scheme})`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Start workout' }).click()
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await pickBench(page)
+    await page.getByLabel('Set 1 weight (kg)').fill('60')
+    await page.getByLabel('Set 1 reps').fill('5')
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Set done, tap to undo' })).toBeVisible()
+    await page.getByRole('button', { name: 'Finish' }).click()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    const sunday = new Date(); sunday.setDate(sunday.getDate() + (7 - sunday.getDay())); sunday.setHours(10, 0, 0, 0)
+    await page.clock.setFixedTime(sunday)
+    await page.reload()
+    await expect(page.getByRole('region', { name: 'Weekly recap', exact: true })).toBeVisible()
+    await screen(page, 'Home with the recap card')
+    await page.getByRole('button', { name: 'See recap' }).click()
+    await expect(page.getByRole('dialog', { name: 'Last week' })).toBeVisible()
+    await screen(page, 'Recap sheet')
+    await page.keyboard.press('Escape')
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'You' }).click()
+    await page.getByRole('button', { name: 'Weekly recap' }).click()
+    await screen(page, 'Weekly recap screen')
+  })
+}

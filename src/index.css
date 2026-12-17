@@ -735,3 +735,17 @@ label.row.static.setting {
 .set-row .set-note { grid-column: 1 / -1; display: block; width: 100%; min-height: 44px; padding: 0 0 0 44px; text-align: left; font: 400 0.8125rem var(--font-body); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheet-sub { margin: 6px 0 0; }
 
+/* Weekly recap */
+.recap-range { margin: 4px 0 0; font: 600 1.25rem var(--font-num); }
+.recap-goal { margin: 2px 0 8px; font-size: 1.0625rem; }
+.recap-days { list-style: none; display: flex; gap: 6px; margin: 0 0 8px; padding: 0; }
+.recap-day { flex: 1; max-width: 44px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--edge); font: 700 0.875rem var(--font-body); color: var(--fg); }
+.recap-day.workout { background: var(--blue); border-color: var(--blue); color: #fff; }
+.recap-day.rest { border-style: dashed; }
+.recap-stats { grid-template-columns: repeat(3, 1fr); row-gap: 8px; }
+.recap-stats div:nth-child(3n + 1) { padding-left: 0; border-left: 0; }
+.recap-best { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.week-nav { display: flex; gap: 8px; margin: 4px 0; }
+.week-nav .pill { flex: 1; }
+.notice .icon-btn { flex: none; }
+

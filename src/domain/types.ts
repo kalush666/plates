@@ -66,6 +66,8 @@ export interface Settings {
   schedule?: (string | null)[]
   /** Show the RPE chips under each set while logging. Off by default. */
   showRpe?: boolean
+  /** Start (YYYY-MM-DD) of the week whose recap card was dismissed on Home. */
+  recapDismissed?: string
   /** Plate calculator: bar weight and plate sizes per display unit (values in that unit). */
   plateKit?: Partial<Record<'kg' | 'lb', { bar: number; plates: number[] }>>
 }

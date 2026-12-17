@@ -3,7 +3,13 @@ import { useState } from 'react'
 import { backupDue } from '../domain/reminders'
 import { exportBackup } from '../db/importExport'
 import { db, getSettings, saveSettings } from '../db/schema'
+import { addDays, dayKey, weekStart } from '../domain/streak'
+import { recapDue } from '../domain/weekSummary'
+import { loadRecap } from '../db/recap'
 import { saveTextFile } from './files'
+import { Glyph } from './icons'
+import { Sheet } from './Sheet'
+import { WeekRecap } from './WeekRecap'
 
 const isInstalled = () =>
   (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches
@@ -12,13 +18,30 @@ const isInstalled = () =>
 export function Notices() {
   const state = useLiveQuery(async () => ({ s: await getSettings(), workouts: await db.workouts.count() }), [])
   const [now] = useState(() => Date.now())
+  const [recapOpen, setRecapOpen] = useState(false)
+  const prevStart = addDays(dayKey(weekStart(now)), -7)
+  const prev = useLiveQuery(() => loadRecap(prevStart, db, now), [prevStart])
   if (!state) return null
   const { s, workouts } = state
   const showInstall = !s.installHintDismissed && !isInstalled()
   const showBackup = backupDue(workouts, s.lastBackupAt, now)
+  const showRecap = !!prev && recapDue(now, prev.summary, s.recapDismissed)
+  const dismissRecap = () => saveSettings({ recapDismissed: prevStart })
   const backUp = async () => saveTextFile(`plates-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportBackup(), 'application/json')
   return (
     <>
+      {showRecap && prev && (
+        <section aria-label="Weekly recap" className="notice">
+          <p>Last week: <span className="num">{prev.summary.workouts}</span> of {prev.summary.goal} workouts{prev.summary.prs > 0 ? `, ${prev.summary.prs} ${prev.summary.prs === 1 ? 'PR' : 'PRs'}` : ''}.</p>
+          <button className="link" onClick={() => setRecapOpen(true)}>See recap</button>
+          <button className="icon-btn bare" aria-label="Dismiss weekly recap" onClick={dismissRecap}><Glyph name="x" /></button>
+        </section>
+      )}
+      {recapOpen && (
+        <Sheet label="Last week" onClose={() => setRecapOpen(false)} footer={<><button className="pill grow" onClick={() => { setRecapOpen(false); void dismissRecap() }}>Dismiss recap</button><button className="pill primary grow" onClick={() => setRecapOpen(false)}>Done</button></>}>
+          <WeekRecap start={prevStart} />
+        </Sheet>
+      )}
       {showInstall && (
         <section aria-label="Install" className="notice">
           <p>Add Plates to your Home Screen: tap Share, then Add to Home Screen. It runs offline and keeps your data safer.</p>
