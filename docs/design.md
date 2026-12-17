@@ -114,3 +114,34 @@ Beyond "Build my plan" (phase 13) there is no recommendation engine. Suggested w
 
 ## Research notes
 Web searches could not confirm Liftoff's features, so the design follows your description, your four Liftoff screenshots (Home week strip with day card and body figures, Profile history grid, Workouts with Build my plan and Routines) and general patterns. Patterns used: [home screen shows today's plan and one start action](https://superside.com/blog/ux-design-principles-fitness-apps), [home should not overwhelm with choices or data](https://madegooddesigns.com/fitness-app-design/), [design for use one-handed mid-set](https://screensdesign.com/articles/workout-tracker-app-design-examples/), [return users to the active session](https://developer.apple.com/design/human-interface-guidelines/workouts.md). Existing apps with a weekly planner or Schedule tab (e.g. [Weekly Gym Planner](https://apps.apple.com/us/app/-/id6746048070), [GroLift](https://apps.apple.com/app/id6825001977)) are the closest match to the calendar.
+
+## v3 redesign: density, workout screen, Home (PROPOSAL, awaiting approval; nothing built)
+
+Decisions from the owner: compact density; one list of collapsible exercise cards; type weight and reps in the field; Home leads with today's workout card.
+
+Research basis: Apple HIG minimum tap target 44x44pt (rows may shrink to it, no smaller); gym use is one-handed, dim, mid-set, so confirm a set with one big tap, pre-fill last weight/reps, auto-start rest, keep numbers glanceable. Hevy/Strong-style apps keep set rows tight and use filled inputs.
+
+### Size scale (all screens)
+- Body 15px, secondary 13px, headings Barlow Condensed 22px (screen title 28px), hero numbers 40px+.
+- Rows and buttons 44px tall (never less); icons 20px in rows, 24px in the tab bar; card padding 12px, gaps 8px; corner radius 12px.
+- Inputs: filled wells (darker than card), 40px tall with a 44px tap area, no outlines.
+
+### Workout screen
+- Top bar (44px): clock, workout name (tap to rename), Finish pill. Notes and Discard move into a "..." menu.
+- Exercise card: 40px thumb, name, last result on one line. Current exercise expanded; finished ones collapse to "Bench press - 3 sets - 80 kg top" and re-open on tap.
+- Set row (44px): set number (tap = warm-up), PREVIOUS (muted, tap to copy), kg field, reps field, check. Fields are number inputs (inputMode decimal / numeric), select-all on focus, pre-filled from last time. Check marks the set, tints the row, starts rest.
+- Rest timer: slim pill above the footer (time, -30, +30, skip), not a full-height block.
+- Footer: Add exercise as a tonal bar; Finish stays in the top bar.
+
+### Home (Liftoff-inspired, our dark palette)
+1. Slim header: level badge + barbell XP bar, flame streak.
+2. Week strip (Sunday first), scroll-snap, selected day outlined.
+3. Today hero card: routine name, muscle figure (front/back), exercise list with thumbnails (first 4, "+n more"), big Start button. Done day shows summary and Edit/Repeat in a menu; rest day and empty day show one clear action.
+4. History: compact rows (date, name, volume, muscle dots).
+5. Install tip and backup nudge become one dismissible banner at most, shown below the hero, not above it.
+
+### Other tabs
+Workouts: routine rows 64px with thumbnails; Progress and You: same scale, cards instead of bare text, Memories grid unchanged.
+
+### Open items for the owner
+Exact Liftoff elements to copy beyond the above, and whether Previous column should show last session's set or best set.
