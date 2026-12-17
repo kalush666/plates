@@ -64,6 +64,7 @@ History and Today merge into Home. Settings, Data and Achievements move to sub-s
 - Below the strip, the selected day: title (routine name, logged workout name, or "Rest day"), muscle-group chips, a compact exercise list, one action.
   - Today, planned: Start workout (pre-filled from the routine). Today, rest: Start empty workout, Choose routine.
   - Future: Choose routine (sets a one-off plan for that date).
+  - Any day up to today also offers Rest day (see Day streak).
   - Past, done: summary (time, sets, volume, PRs), Edit, and tap an exercise to see its sets. Past, not done: Log it.
 - Friday "to go this week" stays as one number above the strip.
 - Muscle groups come from the routine's exercises (planned) or the logged sets (done). Shown as front and back SVG body figures with worked zones highlighted, on the day card and as small thumbnails in a two-week history grid (Liftoff's "Memories") on You. Text chips under the figures for accessibility.
@@ -86,10 +87,19 @@ Keep the current theme and palette: chalk, ink, rubber dark mode (follows system
 - Not included: quests, medals shop, store, coins, ranks, feeds, friends, nutrition.
 Keep WCAG AA contrast, 44pt tap targets and reduced motion.
 
+## Day streak (replaces the weekly streak and freezes)
+- Counted in days. A day counts if you logged a workout or marked it as a rest day. Today never breaks the streak until it ends.
+- Rest day: a "Rest day" button on the selected day card (today or any past day), undoable. Unlimited by choice, so it is on the honour system. Future days cannot be marked.
+- A past day with neither a workout nor a rest day breaks the streak; the count restarts at the next counted day. No freezes.
+- Home shows a flame with the current day count; You shows current and best. The weekly goal stays as "to go this week" on Fridays and in the week summary.
+- Achievements 4/12/26-week streaks become 7/30/100-day streaks.
+- Data: `restDays` table (date YYYY-MM-DD local). Streak is derived from the workout log plus rest days. The rule "game state is derived from the log" becomes "from the log and rest days". Implemented in Phase 11 in `domain/streak.ts` with new tests (day boundaries, rest days, backfill, break, best streak).
+
 ## Week start
 Sunday. Streak weeks, "to go this week" and the strip all use Sunday to Saturday. This changes `domain/streak.ts`, its tests and the CLAUDE.md rule; done in Phase 11 with a migration-free recalculation (state is derived).
 
 ## Data changes (Dexie v2)
+- restDays: date (YYYY-MM-DD, local).
 - templates: existing table, used now (id, name, exercises[{exerciseId, targetSets, targetReps}]).
 - settings.schedule: {mon..sun: templateId | null}.
 - plan: date (YYYY-MM-DD, local), templateId. One-off override for a date.

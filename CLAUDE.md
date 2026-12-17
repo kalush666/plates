@@ -38,6 +38,7 @@ Tabs: Today, History, Progress, You. Tap targets >= 44pt.
 
 ## Phases
 0 plan, 1 scaffold, 2 logging, 3 exercise library, 4 rest timer, 5 gamification, 6 progress, 7 import/export, 8 polish+ship.
+v2 (see `docs/design.md`, v2 redesign): 9 look + tab shell, 10 routines + Workouts tab, 11 schedule, Sunday week, day streak with rest days, Home calendar, 12 body figures, past-day edit, ship, 13 Build my plan.
 One phase at a time; commit, then stop.
 
 ## Conventions learned
