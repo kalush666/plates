@@ -54,7 +54,7 @@ export interface WorkoutSet {
 export interface Template {
   id: string
   name: string
-  exercises: { exerciseId: string; targetSets: number; targetReps: number; groupId?: string }[]
+  exercises: { exerciseId: string; targetSets: number; targetReps: number; /** Low end of a rep range from an imported plan; targetReps is the top. */ repsMin?: number; groupId?: string }[]
 }
 
 export interface Settings {

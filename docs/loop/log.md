@@ -42,3 +42,6 @@ Decisions: photos skipped (Blobs cannot go into the JSON backup, so they would s
 Found on the way: `Edit entry, ...` aria-label did not contain the visible row text (axe label-content-name-mismatch), removed. Existing tests that counted `unlocks` now filter `medal-` ids.
 Not done / needs a real iPhone: whether iOS opens deep links in the installed app or in Safari (Safari has separate storage; the Shortcuts screen says so), and whether the share sheet reports a cancelled "Save to Files" as cancelled (the last-backup time then may be set although nothing was saved).
 Tests: see the final check in the hand-off report.
+
+## 2026-12-17 Coder: plan import
+Owner can import his own 7-day split: `fixtures/my-split.plan.json` (source text `fixtures/my-split.md`) via You > Data > Import plan. New: `domain/planFile.ts`, `db/importPlan.ts`, `ui/PlanImport.tsx`, optional `repsMin` on routine entries. Decisions: alternatives pick the first option (Squat, Pull-up, Barbell curl, Close-grip bench press, Barbell row, Lying leg curl, Chest press machine); hanging leg raise 3 x 15; unknown exercises (Chest-supported row, Single-arm cable row) become custom with guessed muscle/equipment; re-import reuses identical routines. Tests: unit (planFile, importPlan) and E2E (import, schedule, twice, undo, bad file) plus a11y preview in dark and light.

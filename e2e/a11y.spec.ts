@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
 
 /**
  * Accessibility guard. axe (WCAG 2.x A/AA + best practice) on every screen in dark and light, plus hand-written checks axe
@@ -157,6 +158,13 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Back up now' }).click(); await expect(page.getByText('Last backup today')).toBeVisible(); await screen(page, 'Data (backed up)')
     await page.getByRole('button', { name: 'Back to You' }).click()
     await page.getByRole('button', { name: 'Shortcuts' }).click(); await expect(page.locator('.link-url').first()).toBeVisible(); await screen(page, 'Shortcuts (with routines)')
+    await page.getByRole('button', { name: 'Back to You' }).click()
+    await page.getByRole('button', { name: 'Data' }).click()
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: /^Import plan/ }).click()
+    await (await chooser).setFiles(fileURLToPath(new URL('../fixtures/my-split.plan.json', import.meta.url)))
+    await expect(page.getByRole('dialog', { name: 'Import plan' })).toBeVisible()
+    await screen(page, 'Import plan preview')
   })
 }
 

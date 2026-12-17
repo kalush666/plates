@@ -1,0 +1,255 @@
+{
+  "format": "plates-plan",
+  "version": 1,
+  "routines": [
+    {
+      "name": "Day 1 - Chest + Biceps",
+      "exercises": [
+        {
+          "name": "Incline dumbbell press",
+          "sets": 3,
+          "repsMin": 6,
+          "repsMax": 10,
+          "restSec": 120
+        },
+        {
+          "name": "Chest press machine",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "restSec": 120
+        },
+        {
+          "name": "Cable fly",
+          "sets": 2,
+          "repsMin": 12,
+          "repsMax": 15,
+          "restSec": 60
+        },
+        {
+          "name": "Barbell curl",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "restSec": 60
+        },
+        {
+          "name": "Incline dumbbell curl",
+          "sets": 2,
+          "repsMin": 10,
+          "repsMax": 15,
+          "restSec": 60
+        }
+      ]
+    },
+    {
+      "name": "Day 2 - Back",
+      "exercises": [
+        {
+          "name": "Pull-up",
+          "sets": 3,
+          "repsMin": 6,
+          "repsMax": 10,
+          "restSec": 120
+        },
+        {
+          "name": "Chest-supported row",
+          "sets": 3,
+          "repsMin": 8,
+          "repsMax": 12,
+          "restSec": 120
+        },
+        {
+          "name": "Single-arm cable row",
+          "sets": 2,
+          "repsMin": 10,
+          "repsMax": 12,
+          "restSec": 120
+        },
+        {
+          "name": "Rear delt fly",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 20,
+          "restSec": 60
+        }
+      ]
+    },
+    {
+      "name": "Day 3 - Legs (quad focus)",
+      "exercises": [
+        {
+          "name": "Squat",
+          "sets": 3,
+          "repsMin": 5,
+          "repsMax": 8,
+          "restSec": 120
+        },
+        {
+          "name": "Leg press",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "restSec": 120
+        },
+        {
+          "name": "Leg extension",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 15,
+          "restSec": 60
+        },
+        {
+          "name": "Standing calf raise",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 15,
+          "restSec": 60
+        }
+      ]
+    },
+    {
+      "name": "Day 4 - Shoulders + Triceps",
+      "exercises": [
+        {
+          "name": "Dumbbell shoulder press",
+          "sets": 3,
+          "repsMin": 6,
+          "repsMax": 10,
+          "restSec": 120
+        },
+        {
+          "name": "Lateral raise",
+          "sets": 4,
+          "repsMin": 12,
+          "repsMax": 20,
+          "restSec": 60
+        },
+        {
+          "name": "Close-grip bench press",
+          "sets": 3,
+          "repsMin": 6,
+          "repsMax": 10,
+          "restSec": 120
+        },
+        {
+          "name": "Overhead cable triceps extension",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 15,
+          "restSec": 60
+        }
+      ]
+    },
+    {
+      "name": "Day 5 - Upper (chest + back)",
+      "exercises": [
+        {
+          "name": "Bench press",
+          "sets": 3,
+          "repsMin": 5,
+          "repsMax": 8,
+          "restSec": 120
+        },
+        {
+          "name": "Barbell row",
+          "sets": 3,
+          "repsMin": 6,
+          "repsMax": 10,
+          "restSec": 120
+        },
+        {
+          "name": "Pec deck",
+          "sets": 2,
+          "repsMin": 12,
+          "repsMax": 15,
+          "restSec": 60
+        },
+        {
+          "name": "Lat pulldown",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "restSec": 120
+        }
+      ]
+    },
+    {
+      "name": "Day 6 - Legs (hams + glutes)",
+      "exercises": [
+        {
+          "name": "Romanian deadlift",
+          "sets": 3,
+          "repsMin": 6,
+          "repsMax": 10,
+          "restSec": 120
+        },
+        {
+          "name": "Lying leg curl",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 15,
+          "restSec": 60
+        },
+        {
+          "name": "Bulgarian split squat",
+          "sets": 2,
+          "repsMin": 8,
+          "repsMax": 12,
+          "restSec": 120
+        },
+        {
+          "name": "Seated calf raise",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 15,
+          "restSec": 60
+        }
+      ]
+    },
+    {
+      "name": "Day 7 - Arms + delts + abs (optional)",
+      "exercises": [
+        {
+          "name": "Lateral raise",
+          "sets": 3,
+          "repsMin": 15,
+          "repsMax": 20,
+          "restSec": 60
+        },
+        {
+          "name": "Dumbbell curl",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 15,
+          "restSec": 60,
+          "superset": "arms"
+        },
+        {
+          "name": "Triceps pushdown",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 15,
+          "restSec": 60,
+          "superset": "arms"
+        },
+        {
+          "name": "Hanging leg raise",
+          "sets": 3,
+          "repsMin": 15,
+          "repsMax": 15,
+          "restSec": 60
+        }
+      ]
+    }
+  ],
+  "schedule": [
+    "Day 1 - Chest + Biceps",
+    "Day 2 - Back",
+    "Day 3 - Legs (quad focus)",
+    "Day 4 - Shoulders + Triceps",
+    "Day 5 - Upper (chest + back)",
+    "Day 6 - Legs (hams + glutes)",
+    "Day 7 - Arms + delts + abs (optional)"
+  ]
+}

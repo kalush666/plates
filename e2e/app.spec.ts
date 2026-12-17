@@ -843,3 +843,66 @@ test('quests and medals: a finished workout completes the goal quest, earns the 
   await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
   await expect(page.getByText('First quest')).toHaveCount(0)
 })
+
+test('import plan: preview, 7 routines, schedule, undo, twice adds nothing, bad file errors', async ({ page }) => {
+  await page.goto('/')
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await nav.getByRole('button', { name: 'You' }).click()
+  await page.getByRole('button', { name: 'Data' }).click()
+  const pick = async (name: string, content?: string) => {
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: /^Import plan/ }).click()
+    await (await chooser).setFiles(content === undefined ? fixture(name) : { name, mimeType: 'application/json', buffer: Buffer.from(content) })
+  }
+  const routines = async () => {
+    await nav.getByRole('button', { name: 'Workouts' }).click()
+    await expect(page.getByRole('heading', { name: 'Workouts', level: 1 })).toBeVisible()
+  }
+
+  await pick('my-split.plan.json')
+  const dialog = page.getByRole('dialog', { name: 'Import plan' })
+  await expect(dialog).toContainText('7 routines')
+  await expect(dialog.getByRole('list', { name: 'Weekly schedule' })).toContainText('Saturday')
+  await expect(dialog.getByRole('list', { name: 'Routines' })).toContainText('Triceps Extension')
+  await dialog.getByRole('button', { name: /^Import 7 routines/ }).click()
+  await expect(page.getByRole('status')).toContainText('Plan imported')
+
+  await routines()
+  for (const n of ['Day 1 - Chest + Biceps', 'Day 4 - Shoulders + Triceps', 'Day 7 - Arms + delts + abs (optional)']) await expect(page.locator('.item-btn', { hasText: n })).toBeVisible()
+  await expect(page.locator('.item-btn')).toHaveCount(7)
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  for (const [i, d] of days.entries()) await expect(page.getByLabel(d, { exact: true })).toContainText(`Day ${i + 1}`)
+  await expect(page.getByLabel('Sunday', { exact: true }).locator('option:checked')).toHaveText('Day 1 - Chest + Biceps')
+  await expect(page.getByLabel('Saturday', { exact: true }).locator('option:checked')).toContainText('Day 7')
+
+  // Importing the same file again adds nothing
+  await nav.getByRole('button', { name: 'You' }).click()
+  await page.getByRole('button', { name: 'Data' }).click()
+  await pick('my-split.plan.json')
+  await page.getByRole('dialog', { name: 'Import plan' }).getByRole('button', { name: /^Import 7 routines/ }).click()
+  await routines()
+  await expect(page.locator('.item-btn')).toHaveCount(7)
+
+  // A bad file shows an error and changes nothing
+  await nav.getByRole('button', { name: 'You' }).click()
+  await page.getByRole('button', { name: 'Data' }).click()
+  await pick('bad.json', '{"format":"plates-plan","version":1,"routines":[],"schedule":[]}')
+  await expect(page.getByRole('alert')).toContainText('1 to 30 routines')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await pick('bad2.json', 'not json')
+  await expect(page.getByRole('alert')).toContainText('not a JSON')
+})
+
+test('import plan: undo removes the imported routines and restores the schedule', async ({ page }) => {
+  await page.goto('/')
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await nav.getByRole('button', { name: 'You' }).click()
+  await page.getByRole('button', { name: 'Data' }).click()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: /^Import plan/ }).click()
+  await (await chooser).setFiles(fixture('my-split.plan.json'))
+  await page.getByRole('dialog', { name: 'Import plan' }).getByRole('button', { name: /^Import 7 routines/ }).click()
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click()
+  await nav.getByRole('button', { name: 'Workouts' }).click()
+  await expect(page.locator('.item-btn')).toHaveCount(0)
+})

@@ -54,10 +54,13 @@ export function moveExercise(r: Routine, exerciseId: string, delta: -1 | 1): Rou
   return tidy({ ...r, exercises: list })
 }
 
+/** A typed target replaces an imported range, so the old low end is dropped. */
+const withoutMin = (e: Entry, drop: boolean): Entry => { if (!drop) return e; const { repsMin: _, ...rest } = e; return rest }
+
 export const setTarget = (r: Routine, exerciseId: string, patch: Partial<Pick<Entry, 'targetSets' | 'targetReps'>>): Routine => ({
   ...r,
   exercises: r.exercises.map((e) => e.exerciseId === exerciseId
-    ? { ...e, targetSets: clamp(patch.targetSets ?? e.targetSets), targetReps: clamp(patch.targetReps ?? e.targetReps) }
+    ? { ...withoutMin(e, patch.targetReps !== undefined), targetSets: clamp(patch.targetSets ?? e.targetSets), targetReps: clamp(patch.targetReps ?? e.targetReps) }
     : e),
 })
 
