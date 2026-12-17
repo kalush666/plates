@@ -1,0 +1,46 @@
+import Dexie, { type EntityTable } from 'dexie'
+import type { Exercise, Settings, Template, Unlock, Workout, WorkoutSet } from '../domain/types'
+
+/** Single-row table holding the in-progress workout so it survives reloads. */
+export interface Draft {
+  id: 'current'
+  workout: Workout
+  sets: WorkoutSet[]
+}
+
+export const DEFAULT_SETTINGS: Settings = { unit: 'kg', weeklyGoal: 3, restDefaultSec: 90 }
+
+export class PlatesDB extends Dexie {
+  exercises!: EntityTable<Exercise, 'id'>
+  workouts!: EntityTable<Workout, 'id'>
+  sets!: EntityTable<WorkoutSet, 'id'>
+  templates!: EntityTable<Template, 'id'>
+  settings!: EntityTable<Settings & { id: 'main' }, 'id'>
+  unlocks!: EntityTable<Unlock, 'achievementId'>
+  draft!: EntityTable<Draft, 'id'>
+
+  constructor(name = 'plates') {
+    super(name)
+    this.version(1).stores({
+      exercises: 'id, name, *aliases',
+      workouts: 'id, startedAt',
+      sets: 'id, workoutId, exerciseId, completedAt, [exerciseId+completedAt]',
+      templates: 'id',
+      settings: 'id',
+      unlocks: 'achievementId',
+      draft: 'id',
+    })
+  }
+}
+
+export const db = new PlatesDB()
+
+export async function getSettings(d: PlatesDB = db): Promise<Settings> {
+  const row = await d.settings.get('main')
+  return row ?? DEFAULT_SETTINGS
+}
+
+export async function saveSettings(patch: Partial<Settings>, d: PlatesDB = db): Promise<void> {
+  const cur = await getSettings(d)
+  await d.settings.put({ ...cur, ...patch, id: 'main' })
+}

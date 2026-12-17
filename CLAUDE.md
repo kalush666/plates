@@ -1,0 +1,41 @@
+# Plates
+
+Gamified workout tracker. Installable iOS PWA, offline, no backend. Full spec: `docs/design.md`.
+
+## Stack
+Vite + React + TS (strict), Dexie + `useLiveQuery`, vite-plugin-pwa, uPlot, Vitest, Playwright (mobile Safari), Cloudflare Pages.
+No backend, accounts, analytics, or network calls after install.
+
+## Layout
+- `src/domain/`: pure TS, no browser APIs (XP, level, streak, PR, achievements, CSV parsers, backup). 100% unit-tested.
+- `src/db/`: Dexie schema + repository functions.
+- `src/ui/`: React screens. The UI never computes scores; it calls the domain.
+- `fixtures/`: sample Strong/Hevy CSV exports.
+
+## Commands
+- `npm run dev` / `npm run build` / `npm test` (Vitest) / `npm run e2e` (Playwright, pass `--trace off`)
+- `npm run typecheck`
+
+## Rules
+- Weights stored in kg, converted for display only.
+- Game state is DERIVED from the workout log. Only `unlocks` timestamps are cached.
+- Rest timer stores an end timestamp, never a countdown.
+- Dates: weeks run Monday to Sunday, local time.
+
+## Gamification
+- Set XP: 10 + floor(volume/100) capped at 25. Bodyweight: 10 + floor(reps/5). Warm-up: 0.
+- Bonus: +50 per finished workout, +100 per PR.
+- XP to reach level n = 100 * n^1.5.
+- Weekly streak: week counts if weekly goal met. 1 freeze earned per 4 completed weeks, covers one missed week. No daily streak.
+- PRs per exercise: e1RM (Epley), heaviest weight, most reps at a weight, best workout volume.
+- ~20 achievements, no leaderboards.
+
+## Design
+Chalk #ECEFF1, Ink #16202B, Steel #8A96A3, plate red #D7263D / blue #1E5AA8 / yellow #F2C230 / green #2E8B57.
+Dark: rubber #202427. Barlow Condensed (numbers/headings), Atkinson Hyperlegible (body). Sentence case.
+No shadows or gradients. Level bar is a barbell; only non-tap animation is the plate sliding on at level-up.
+Tabs: Today, History, Progress, You. Tap targets >= 44pt.
+
+## Phases
+0 plan, 1 scaffold, 2 logging, 3 exercise library, 4 rest timer, 5 gamification, 6 progress, 7 import/export, 8 polish+ship.
+One phase at a time; commit, then stop.

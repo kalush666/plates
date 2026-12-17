@@ -1,0 +1,44 @@
+# Plates: design spec
+
+Source of truth for behavior. Short rules live in `CLAUDE.md`.
+
+## Principles
+- Pure domain core (`src/domain`), thin DB layer (`src/db`), dumb UI (`src/ui`).
+- Game state is a pure function of the workout log; recalculated after any import or edit.
+- `unlocks` caches only `{achievementId, unlockedAt}` so each unlock is celebrated once.
+
+## Data (Dexie)
+- exercises: id, name, muscleGroups[], equipment, kind (weighted|bodyweight|assisted), isCustom, aliases[]
+- workouts: id, startedAt, endedAt, name, notes, source (app|strong|hevy)
+- sets: id, workoutId, exerciseId, order, weightKg, reps, rpe?, isWarmup, completedAt
+- templates: id, name, exercises[{exerciseId, targetSets, targetReps}]
+- settings: unit, weeklyGoal(3), restDefaultSec, bodyweightKg?, lastBackupAt
+- unlocks: achievementId, unlockedAt
+- draft (in-progress workout): single row, written after every set.
+
+## Gamification
+See CLAUDE.md for formulas. Details:
+- Volume = weightKg * reps. Assisted: effective load = bodyweight - assist when bodyweight known, else 0 (sets still earn base XP).
+- Level from total XP: largest n with 100 * n^1.5 <= XP (level 0 below 100).
+- Streak weeks: Mon-Sun, local. Missed week consumes a freeze if available, else resets streak.
+- PR kinds: e1rm = w * (1 + reps/30), heaviest, repsAtWeight, workoutVolume. Warm-ups never count. A first-ever set of an exercise is not a PR.
+- Achievements: first workout; 10/50/100 workouts; 4/12/26-week streaks; bench 1x, squat 1.5x, deadlift 2x bodyweight (needs bodyweight); all muscle groups in one week; 10 t in one workout; plus ~10 more (PR counts, level milestones, variety, volume totals).
+
+## Behavior
+Start workout from template / recent / empty; Wake Lock while active. Pre-fill from previous set (first set: last session's numbers). Stepper +-2.5 kg, +-1 rep. Done turns row green and starts rest timer; a record shows "PR" on the row. Rest timer stores end timestamp; +-30 s buttons; sound and flash at zero. Finish shows XP, PRs, unlocks, level-up; Save writes in one transaction. Draft survives reload. Delete uses a 5 s undo bar. From Friday, Today shows workouts still needed this week (number only). `navigator.storage.persist()` on first run; backup reminder after 7 days via share sheet. First run guides adding to Home Screen.
+
+## Import / export
+Parse Strong and Hevy CSV by header name. Preview counts, match unknown exercise names once (stored as aliases), import, recalculate, show one "Welcome back" summary. Export: JSON backup + restore, Strong-format CSV.
+
+## Design
+See CLAUDE.md tokens. Single column, left aligned, actions in bottom third, sets are hairline-separated rows, no cards/shadows/gradients. Reduced motion respected. WCAG AA.
+
+## Test plan (Vitest, `src/domain/*.test.ts`)
+- xp: weighted cap at 25, bodyweight rule, warm-up = 0, bonuses.
+- level: boundaries at 100*n^1.5, progress fraction, level 0.
+- streak: goal met/missed, freeze earned at 4 and consumed, Monday-Sunday edges (Sunday 23:59 vs Monday 00:00), no-freeze reset.
+- pr: each PR kind, first set not PR, warm-ups ignored, ties are not PRs.
+- achievements: each threshold on/off by one; bodyweight-ratio skipped without bodyweight.
+- csv: Strong + Hevy by header name, reordered columns, quoted commas, unknown exercises, duration parsing.
+- backup: encode/decode round trip, version check, rejects bad input.
+- E2E (Phase 8, Playwright WebKit mobile): log workout and finish; reload resumes draft; import fixture.

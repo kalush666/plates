@@ -1,0 +1,94 @@
+@import '@fontsource/barlow-condensed/600.css';
+@import '@fontsource/atkinson-hyperlegible/400.css';
+@import '@fontsource/atkinson-hyperlegible/700.css';
+
+:root {
+  --chalk: #eceff1;
+  --ink: #16202b;
+  --steel: #8a96a3;
+  --red: #d7263d;
+  --blue: #1e5aa8;
+  --yellow: #f2c230;
+  --green: #2e8b57;
+  --bg: var(--chalk);
+  --fg: var(--ink);
+  --muted: #5b6672; /* Steel darkened to pass AA (4.5:1) for small text */
+  --line: var(--steel);
+  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-num: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #202427;
+    --fg: var(--chalk);
+    --muted: #a9b3bd;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 1rem/1.5 var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, .num {
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+h1 { font-size: 2rem; }
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.screen {
+  flex: 1;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + 1rem) 1rem 1rem;
+}
+.muted { color: var(--muted); }
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabs button {
+  min-height: 56px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font: 400 0.9375rem var(--font-body);
+}
+.tabs button[aria-current='page'] {
+  color: var(--fg);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--red);
+}
+
+.btn {
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fg);
+  color: var(--bg);
+  font: 700 1rem var(--font-body);
+}
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
