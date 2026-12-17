@@ -20,6 +20,7 @@
     "uplot": "^1.6.32"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "@playwright/test": "^1.66.0",
