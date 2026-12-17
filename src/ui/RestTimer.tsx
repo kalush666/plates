@@ -43,7 +43,7 @@ export function RestTimer({ endsAt, onAdjust, onSkip }: {
         <small>{left === 0 ? 'Rest over' : 'Rest'}</small>
       </div>
       <button className="rest-adj" aria-label={`Add ${REST_ADJUST_SEC} seconds`} onClick={() => onAdjust(REST_ADJUST_SEC)}>+{REST_ADJUST_SEC}</button>
-      <button className="link" onClick={onSkip}>{left === 0 ? 'Dismiss' : 'Skip'}</button>
+      <button className="rest-skip" aria-label={left === 0 ? 'Dismiss' : 'Skip'} onClick={onSkip}>{left === 0 ? 'Dismiss' : 'Skip'}</button>
     </div>
   )
 }

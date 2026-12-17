@@ -27,12 +27,15 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={offer}>
       <ClearCtx.Provider value={clear}>
       {children}
-      {item && (
-        <div className="undo" role="status">
-          <span>{item.message}</span>
-          <button onClick={async () => { clearTimeout(timer.current); await item.undo(); setItem(null) }}>Undo</button>
-        </div>
-      )}
+      {/* The live region is always in the page, so screen readers announce the message when it appears. */}
+      <div className="undo-region" role="status" aria-live="polite">
+        {item && (
+          <div className="undo">
+            <span>{item.message}</span>
+            <button onClick={async () => { clearTimeout(timer.current); await item.undo(); setItem(null) }}>Undo</button>
+          </div>
+        )}
+      </div>
       </ClearCtx.Provider>
     </Ctx.Provider>
   )

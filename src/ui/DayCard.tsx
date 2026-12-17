@@ -12,6 +12,7 @@ import { listRoutines, startRoutine } from '../db/routines'
 import { setPlan, toggleRestDay } from '../db/schedule'
 import { BodyFigure } from './BodyFigure'
 import { ExerciseThumb } from './ExerciseThumb'
+import { Sheet } from './Sheet'
 import { useUndo } from './undo'
 import { WorkoutEditor } from './WorkoutEditor'
 
@@ -117,16 +118,14 @@ export function DayCard({ date, today }: { date: string; today: string }) {
 
       {editing && <WorkoutEditor workoutId={editing} onClose={() => setEditing(undefined)} />}
       {choosing && (
-        <div className="sheet-backdrop" onClick={() => setChoosing(false)}>
-          <div className="sheet tall" role="dialog" aria-label="Choose routine" onClick={(e) => e.stopPropagation()}>
-            <h2>{fmtDate(date)}</h2>
-            <ul className="list">
-              {routines.map((r) => <li key={r.id}><button className="row" onClick={async () => { await setPlan(date, r.id); setChoosing(false) }}>{r.name}</button></li>)}
-              <li><button className="row" onClick={async () => { await setPlan(date, null); setChoosing(false) }}>No workout</button></li>
-              <li><button className="row" onClick={async () => { await setPlan(date, undefined); setChoosing(false) }}>Follow weekly schedule</button></li>
-            </ul>
-          </div>
-        </div>
+        <Sheet label="Choose routine" onClose={() => setChoosing(false)}>
+          <p className="muted sheet-sub">{fmtDate(date)}</p>
+          <ul className="list flat">
+            {routines.map((r) => <li key={r.id}><button className="row" onClick={async () => { await setPlan(date, r.id); setChoosing(false) }}>{r.name}</button></li>)}
+            <li><button className="row" onClick={async () => { await setPlan(date, null); setChoosing(false) }}>No workout</button></li>
+            <li><button className="row" onClick={async () => { await setPlan(date, undefined); setChoosing(false) }}>Follow weekly schedule</button></li>
+          </ul>
+        </Sheet>
       )}
     </section>
   )

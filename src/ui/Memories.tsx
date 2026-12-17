@@ -30,7 +30,7 @@ export function Memories() {
         {keys.map((k) => {
           const m = data?.get(k)
           return (
-            <div key={k} className={`mem${k === today ? ' today' : ''}${m ? '' : ' empty'}`} aria-label={`${k}${m ? ', trained' : ''}`}>
+            <div key={k} className={`mem${k === today ? ' today' : ''}${m ? '' : ' empty'}`} role="img" aria-label={`${new Date(k.replace(/-/g, '/')).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${m ? ', trained' : ''}`}>
               <span className="num">{Number(k.slice(8))}</span>
               {m && <BodyFigure muscles={m} compact />}
             </div>

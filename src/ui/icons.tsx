@@ -30,6 +30,10 @@ const GLYPHS: Record<string, ReactNode> = {
   chevron: <path d="M9 6l6 6-6 6" />,
   more: <g stroke="none" fill="currentColor"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></g>,
   plus: <path d="M12 5v14M5 12h14" />,
+  back: <path d="M15 6l-6 6 6 6" />,
+  up: <path d="M6 15l6-6 6 6" />,
+  down: <path d="M6 9l6 6 6-6" />,
+  lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
 }
 
 export function Glyph({ name, size = 20, className }: { name: keyof typeof GLYPHS; size?: number; className?: string }) {

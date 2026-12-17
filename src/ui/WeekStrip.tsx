@@ -43,8 +43,9 @@ export function WeekStrip({ today, selected, onSelect }: { today: string; select
         {page !== BEFORE && <button className="link" onClick={() => { goTo(BEFORE, true); onSelect(today) }}>Today</button>}
       </div>
       <div className="weeks" ref={ref} onScroll={onScroll}>
-        {weeks.map((w) => (
-          <div className="week" key={w}>
+        {weeks.map((w, wi) => (
+          // Only the visible week takes keyboard focus and screen reader attention; the other 34 pages are inert.
+          <div className="week" key={w} inert={wi !== page}>
             {weekKeys(w).map((k) => {
               const state = data
                 ? dayState({ date: k, today, hasWorkout: data.workoutDays.has(k), isRest: data.restDays.has(k), planned: plannedFor(k, data.plans, data.schedule) })
@@ -57,7 +58,7 @@ export function WeekStrip({ today, selected, onSelect }: { today: string; select
                   aria-label={`${dow} ${Number(k.slice(8))}${k === today ? ', today' : ''}${WORD[state] ? `, ${WORD[state]}` : ''}`}
                   onClick={() => onSelect(k)}
                 >
-                  <span className="dow">{dow}</span>
+                  <span className="dow">{dow}</span>{' '}
                   <span className="num">{Number(k.slice(8))}</span>
                   <span className="mark" aria-hidden="true">{MARK[state]}</span>
                 </button>

@@ -91,6 +91,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
         {menu && <div className="menu" role="menu"><button role="menuitem" className="danger" onClick={() => { setMenu(false); void discard() }}>Discard workout</button></div>}
       </header>
       <main className="screen">
+        <h1 className="sr-only">Workout</h1>
         <input
           className="title-input h1" aria-label="Workout name" value={name}
           onChange={(e) => {
@@ -144,14 +145,16 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
         {error && <p role="alert" className="error">{error}</p>}
       </main>
       {draft.restEndsAt !== undefined && (
-        <RestTimer
-          endsAt={draft.restEndsAt}
-          onAdjust={(sec) => mutate((d) => adjustRest(d, sec))}
-          onSkip={() => mutate(stopRest)}
-        />
+        <section aria-label="Rest">
+          <RestTimer
+            endsAt={draft.restEndsAt}
+            onAdjust={(sec) => mutate((d) => adjustRest(d, sec))}
+            onSkip={() => mutate(stopRest)}
+          />
+        </section>
       )}
       <footer className="actions">
-        <button className="btn wide" onClick={() => setPicking(true)}>+ Add exercise</button>
+        <button className="btn wide" onClick={() => setPicking(true)}><Glyph name="plus" size={18} />Add exercise</button>
       </footer>
       {picking && <ExercisePicker onPick={pick} onClose={() => setPicking(false)} />}
     </div>
@@ -198,7 +201,7 @@ function ExerciseSets({ exId, kind, sets, prs, onPatch, onToggle, onRemove, onAd
           </div>
         )
       })}
-      <button className="btn tonal wide" onClick={onAdd}>+ Add set</button>
+      <button className="btn tonal wide" onClick={onAdd}><Glyph name="plus" size={18} />Add set</button>
     </>
   )
 }

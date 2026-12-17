@@ -20,6 +20,7 @@ export function Home() {
   const startEmpty = () => saveDraft(startDraft(crypto.randomUUID(), 'Workout', Date.now()))
   return (
     <>
+      <h1 className="sr-only">Home</h1>
       {game && <LevelBadge game={game} />}
       {fromFriday && left > 0 && <p className="left"><span className="num">{left}</span> <span className="muted">to go this week</span></p>}
       <WeekStrip today={today} selected={selected} onSelect={setSelected} />
