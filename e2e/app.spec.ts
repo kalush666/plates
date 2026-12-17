@@ -918,3 +918,19 @@ test('import plan: undo removes the imported routines and restores the schedule'
   await nav.getByRole('button', { name: 'Workouts' }).click()
   await expect(page.locator('.item-btn')).toHaveCount(0)
 })
+
+test('offline cold start: the service worker precaches the app and its fonts', async ({ page, context }) => {
+  await page.goto('/')
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  // Wait until precaching finished: the latin fonts are in the Cache Storage, not only in the HTTP cache.
+  await expect.poll(() => page.evaluate(async () => {
+    const keys = (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => r.url)))).flat()
+    return ['barlow-condensed-latin-600', 'atkinson-hyperlegible-latin-400', 'atkinson-hyperlegible-latin-700'].every((f) => keys.some((u) => u.includes(f) && u.includes('.woff2')))
+  }), { timeout: 20_000 }).toBe(true)
+  await page.reload() // now controlled by the worker
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  await expect.poll(() => page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('600 16px "Barlow Condensed"') && document.fonts.check('700 16px "Atkinson Hyperlegible"') })).toBe(true)
+  await context.setOffline(false)
+})
