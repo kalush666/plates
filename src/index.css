@@ -844,3 +844,11 @@ label.row.static.setting {
 .set-row .rpe-row { padding: 0 0 4px; }
 .set-row .rpe-chip { border: 0; background: none; color: var(--fg); margin: 0; }
 .set-row .rpe-chip[aria-pressed='true'] { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+/* Exercise note under the header, move/swap rows */
+.ex-note { display: block; width: 100%; min-height: 44px; padding: 0 0 0 48px; text-align: left; background: none; border: 0; color: var(--fg); font: 400 0.8125rem var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row:disabled { opacity: 0.55; cursor: default; }
+.trail-text.clip { max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-exnote { margin: 2px 0 6px; }
+.ex-notes-edit { margin-top: 12px; }
+.ex-notes-edit .search { width: 100%; margin: 0 0 8px; }

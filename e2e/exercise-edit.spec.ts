@@ -1,0 +1,167 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Reorder, swap and notes for exercises inside a running workout (idea 16). */
+
+const add = async (page: Page, query: string, re: RegExp) => {
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByPlaceholder(/search/i).fill(query)
+  await page.locator('.sheet .list button', { hasText: re, hasNotText: /create/i }).first().click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+const start = async (page: Page, items: [string, RegExp][]) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  for (const [q, re] of items) await add(page, q, re)
+}
+const names = (page: Page) => page.locator('.ex-card h2').allTextContents()
+const menu = async (page: Page, exercise: string) => {
+  await page.getByRole('button', { name: `More for ${exercise}` }).click()
+  return page.getByRole('dialog', { name: exercise })
+}
+
+test('move exercises up and down, and the order survives a reload', async ({ page }) => {
+  await start(page, [['bench press', /^bench press/i], ['barbell row', /barbell row/i], ['pull-up', /^pull-up/i]])
+  await expect.poll(() => names(page)).toEqual(['Bench press', 'Barbell row', 'Pull-up'])
+  let m = await menu(page, 'Bench press')
+  await expect(m.getByRole('button', { name: /^Move up/ })).toBeDisabled()
+  await m.getByRole('button', { name: /^Move down/ }).click()
+  await expect.poll(() => names(page)).toEqual(['Barbell row', 'Bench press', 'Pull-up'])
+  await m.getByRole('button', { name: /^Move down/ }).click() // the sheet stays open for repeated moves
+  await expect.poll(() => names(page)).toEqual(['Barbell row', 'Pull-up', 'Bench press'])
+  await expect(m.getByRole('button', { name: /^Move down/ })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await expect.poll(() => names(page)).toEqual(['Barbell row', 'Pull-up', 'Bench press'])
+  m = await menu(page, 'Pull-up')
+  await m.getByRole('button', { name: /^Move up/ }).click()
+  await expect.poll(() => names(page)).toEqual(['Pull-up', 'Barbell row', 'Bench press'])
+})
+
+test('a superset moves as one block and keeps resting after the round', async ({ page }) => {
+  await start(page, [['bench press', /^bench press/i], ['barbell row', /barbell row/i], ['pull-up', /^pull-up/i]])
+  await page.getByRole('button', { name: /^Superset with Barbell row/ }).click()
+  await expect(page.getByRole('group', { name: /^Superset:/ })).toBeVisible()
+  const m = await menu(page, 'Bench press')
+  await expect(m.getByRole('button', { name: /^Move down/ })).toContainText('with superset')
+  await m.getByRole('button', { name: /^Move down/ }).click()
+  await expect.poll(() => names(page)).toEqual(['Pull-up', 'Bench press', 'Barbell row'])
+  await expect(page.getByRole('group', { name: 'Superset: Bench press, Barbell row' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  // first exercise of the round: no rest; the second one: rest starts
+  await page.getByLabel('Set 1 reps').nth(1).fill('8')
+  await page.getByRole('button', { name: 'Done', exact: true }).nth(1).click()
+  await expect(page.getByRole('button', { name: 'Set done, tap to undo' })).toHaveCount(1)
+  await expect(page.getByRole('timer', { name: 'Rest timer' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Done', exact: true }).nth(1).click()
+  await expect(page.getByRole('timer', { name: 'Rest timer' })).toBeVisible()
+})
+
+test('swap keeps the done set under the old exercise and pre-fills the rest from the new one', async ({ page }) => {
+  // history for the new exercise: Dumbbell bench press 30 kg x 10
+  await start(page, [['dumbbell bench press', /^dumbbell bench press/i]])
+  await page.getByLabel('Set 1 weight (kg)').fill('30')
+  await page.getByLabel('Set 1 reps').fill('10')
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
+  await page.getByRole('button', { name: /^(Done|Close|Continue|Back to Home)/ }).first().click()
+
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await add(page, 'bench press', /^bench press/i)
+  await page.getByRole('button', { name: 'Add set' }).click()
+  await page.getByLabel('Set 1 weight (kg)').fill('60')
+  await page.getByLabel('Set 1 reps').fill('8')
+  await page.getByRole('button', { name: 'Done', exact: true }).first().click()
+  const m = await menu(page, 'Bench press')
+  await m.getByRole('button', { name: /^Swap exercise/ }).click()
+  const picker = page.getByRole('dialog', { name: 'Swap exercise' })
+  await expect(picker.getByLabel('Muscle')).toHaveValue('chest')
+  await picker.getByPlaceholder(/search/i).fill('dumbbell bench press')
+  await picker.locator('.list button', { hasText: /^Dumbbell bench press/ }).first().click()
+  await expect.poll(() => names(page)).toEqual(['Bench press', 'Dumbbell bench press'])
+  const cards = page.locator('.ex-card')
+  // the finished exercise folds up and says it has the one done set
+  await expect(cards.nth(0)).toContainText('1 set')
+  await expect(cards.nth(0)).toContainText('60 kg top')
+  // set 2 of the old exercise is now set 1 of the new one, filled from its last session (30 x 10)
+  await expect(cards.nth(1).getByLabel('Set 1 weight (kg)')).toHaveValue('30')
+  await expect(cards.nth(1).getByLabel('Set 1 reps')).toHaveValue('10')
+  await cards.nth(1).getByRole('button', { name: 'Done', exact: true }).click()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
+  // the 60 kg set is still a Bench press set; the swapped-in set is a Dumbbell bench press set
+  await page.getByRole('button', { name: /^(Done|Close|Continue|Back to Home)/ }).first().click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).last().click()
+  const editor = page.getByRole('dialog', { name: 'Edit workout' })
+  await expect(editor.getByLabel('Bench press weight kg', { exact: true })).toHaveValue('60')
+  await expect(editor.getByLabel('Dumbbell bench press weight kg', { exact: true })).toHaveValue('30')
+})
+
+test('swapping into an exercise that is already in the workout is refused', async ({ page }) => {
+  await start(page, [['bench press', /^bench press/i], ['dumbbell bench press', /^dumbbell bench press/i]])
+  const m = await menu(page, 'Bench press')
+  await m.getByRole('button', { name: /^Swap exercise/ }).click()
+  const picker = page.getByRole('dialog', { name: 'Swap exercise' })
+  await picker.getByPlaceholder(/search/i).fill('dumbbell bench press')
+  await picker.locator('.list button', { hasText: /^Dumbbell bench press/ }).first().click()
+  await expect(page.getByRole('alert')).toContainText('already in this workout')
+  await expect.poll(() => names(page)).toEqual(['Bench press', 'Dumbbell bench press'])
+})
+
+test('swap is off when every set of the exercise is done', async ({ page }) => {
+  await start(page, [['bench press', /^bench press/i]])
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  const m = await menu(page, 'Bench press')
+  await expect(m.getByRole('button', { name: /^Swap exercise/ })).toBeDisabled()
+})
+
+test('an exercise note shows in the card, survives a reload and finish, and shows in history and the editor', async ({ page }) => {
+  await start(page, [['bench press', /^bench press/i], ['barbell row', /barbell row/i]])
+  const m = await menu(page, 'Bench press')
+  await expect(m.getByRole('button', { name: /^Note\s*Add/ })).toBeVisible()
+  await m.getByRole('button', { name: /^Note/ }).click()
+  const sheet = page.getByRole('dialog', { name: 'Note for Bench press' })
+  await sheet.getByLabel('Note').fill('Seat 4, grip narrow')
+  await sheet.getByRole('button', { name: 'Done' }).click()
+  const note = page.getByRole('button', { name: /^Note for Bench press: Seat 4, grip narrow/ })
+  await expect(note).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^Note for Bench press: Seat 4, grip narrow/ })).toBeVisible()
+  // a note on an exercise that never gets a done set is not kept
+  const m2 = await menu(page, 'Barbell row')
+  await m2.getByRole('button', { name: /^Note/ }).click()
+  await page.getByRole('dialog', { name: 'Note for Barbell row' }).getByLabel('Note').fill('unused')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Done', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
+  const stored = await page.evaluate(async () => {
+    const open = indexedDB.open('plates')
+    const db = await new Promise<IDBDatabase>((res) => { open.onsuccess = () => res(open.result) })
+    const all = await new Promise<{ exerciseNotes?: Record<string, string> }[]>((res) => { const r = db.transaction('workouts').objectStore('workouts').getAll(); r.onsuccess = () => res(r.result) })
+    return all.map((w) => Object.values(w.exerciseNotes ?? {}))
+  })
+  expect(stored).toEqual([['Seat 4, grip narrow']])
+  // history of the exercise shows it
+  await page.getByRole('button', { name: /^(Done|Close|Continue|Back to Home)/ }).first().click()
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await add(page, 'bench press', /^bench press/i)
+  await (await menu(page, 'Bench press')).getByRole('button', { name: 'History' }).click()
+  await expect(page.getByRole('dialog', { name: /history/ })).toContainText('Seat 4, grip narrow')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Discard workout' }).click()
+  // the past-workout editor shows and edits it
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  const editor = page.getByRole('dialog', { name: 'Edit workout' })
+  await expect(editor.getByLabel('Note for Bench press')).toHaveValue('Seat 4, grip narrow')
+  await editor.getByLabel('Note for Bench press').fill('Seat 5')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Edit workout' }).getByLabel('Note for Bench press')).toHaveValue('Seat 5')
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Edit workout' }).getByLabel('Note for Bench press')).toHaveValue('Seat 5')
+})

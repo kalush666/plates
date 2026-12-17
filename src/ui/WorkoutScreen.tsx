@@ -23,6 +23,8 @@ import { ExerciseHistorySheet } from './ExerciseHistorySheet'
 import { SetSheet } from './SetSheet'
 import { setNoteText, setTypeLabel, setTypeMark, setTypeOf } from '../domain/setTypes'
 import { ExerciseMenu } from './ExerciseMenu'
+import { ExerciseNoteSheet } from './ExerciseNote'
+import { canMoveExercise, canSwapExercise, exerciseNote, moveExercise, setExerciseNote, swapExercise } from '../domain/exerciseEdit'
 import { PlateCalculator } from './PlateCalculator'
 import { RestSheet } from './RestSheet'
 import { restSecFor } from '../domain/rest'
@@ -47,6 +49,8 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   const [menu, setMenu] = useState(false)
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [picking, setPicking] = useState(false)
+  const [swapping, setSwapping] = useState<string>()
+  const [noteFor, setNoteFor] = useState<string>()
   const [history, setHistory] = useState<string>()
   const [detail, setDetail] = useState<string>()
   const [error, setError] = useState('')
@@ -93,6 +97,17 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
     await mutate((d) => addSet(d, exerciseId, crypto.randomUUID(), seed))
   }
 
+  const swap = async (newId: string) => {
+    const from = swapping
+    setSwapping(undefined)
+    if (!from) return
+    if (exerciseOrder(draft).includes(newId)) return setError(`${library.get(newId)?.name ?? 'That exercise'} is already in this workout.`)
+    setError('')
+    // Not-done sets start from the new exercise's last session, like a routine start.
+    const seeds = await lastSets(newId)
+    await mutate((d) => swapExercise(d, from, newId, seeds))
+  }
+
   const finish = async () => {
     const now = Date.now()
     const f = finalize(draft, doneTime(draft, now))
@@ -113,6 +128,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   }
 
   const order = exerciseOrder(draft)
+  const noteOf = (id: string) => exerciseNote(draft, id)
 
   return (
     <div className="app">
@@ -179,6 +195,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
                 </button>
                 <button className="icon-btn more-btn" aria-label={`More for ${ex?.name ?? 'exercise'}`} aria-haspopup="dialog" onClick={() => setMenuFor(exId)}><Glyph name="more" /></button>
               </div>
+              {noteOf(exId) && <button className="ex-note" aria-label={`Note for ${ex?.name ?? 'exercise'}: ${noteOf(exId)}. Edit`} onClick={() => setNoteFor(exId)}>{noteOf(exId)}</button>}
               {!collapsed && <ExerciseSets
                 exId={exId} kind={ex?.kind} unit={unit} sets={sets} prs={prs}
                 onPatch={(id, patch) => mutate((d) => updateSet(d, id, patch))}
@@ -223,7 +240,10 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
         const ex = library.get(menuFor)
         return <ExerciseMenu
           name={ex?.name ?? 'Exercise'} restText={`${formatClock(restSecFor(ex, settings.restDefaultSec))}${ex?.restSec ? '' : ' (default)'}`}
-          showPlates={ex?.equipment === 'barbell'}
+          showPlates={ex?.equipment === 'barbell'} noteText={noteOf(menuFor)} grouped={groupOfExercise(draft, menuFor) !== undefined}
+          canUp={canMoveExercise(draft, menuFor, 'up')} canDown={canMoveExercise(draft, menuFor, 'down')} canSwap={canSwapExercise(draft, menuFor)}
+          onUp={() => void mutate((d) => moveExercise(d, menuFor, 'up'))} onDown={() => void mutate((d) => moveExercise(d, menuFor, 'down'))}
+          onSwap={() => { setMenuFor(undefined); setSwapping(menuFor) }} onNote={() => { setMenuFor(undefined); setNoteFor(menuFor) }}
           onHistory={() => { setMenuFor(undefined); setHistory(menuFor) }}
           onRest={() => { setMenuFor(undefined); setRestFor(menuFor) }}
           onPlates={() => { const sets = setsFor(draft, menuFor); setMenuFor(undefined); setPlates(toDisplay((sets.find((x) => !isDone(x)) ?? sets.at(-1))?.weightKg ?? 0, unit)) }}
@@ -236,6 +256,8 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
         <SetSheet n={setsFor(draft, draft.sets.find((s) => s.id === detail)!.exerciseId).findIndex((s) => s.id === detail) + 1} set={draft.sets.find((s) => s.id === detail)!} mutate={mutate} onClose={() => setDetail(undefined)} />
       )}
       {picking && <ExercisePicker onPick={pick} onClose={() => setPicking(false)} />}
+      {swapping && <ExercisePicker title="Swap exercise" initialMuscle={library.get(swapping)?.muscleGroups[0]} onPick={swap} onClose={() => setSwapping(undefined)} />}
+      {noteFor && <ExerciseNoteSheet name={library.get(noteFor)?.name ?? 'exercise'} initial={noteOf(noteFor)} onChange={(t) => void mutate((d) => setExerciseNote(d, noteFor, t))} onClose={() => setNoteFor(undefined)} />}
     </div>
   )
 }

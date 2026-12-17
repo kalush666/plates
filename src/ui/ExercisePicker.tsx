@@ -13,9 +13,9 @@ import { Sheet } from './Sheet'
 const equipmentOf = (list: { equipment: string }[]) => [...new Set(list.map((e) => e.equipment))].sort()
 const KINDS: ExerciseKind[] = ['weighted', 'bodyweight', 'assisted']
 
-export function ExercisePicker({ onPick, onClose }: { onPick: (id: string) => void; onClose: () => void }) {
+export function ExercisePicker({ onPick, onClose, title = 'Add exercise', initialMuscle }: { onPick: (id: string) => void; onClose: () => void; title?: string; initialMuscle?: string }) {
   const [q, setQ] = useState('')
-  const [muscle, setMuscle] = useState<string | undefined>()
+  const [muscle, setMuscle] = useState<string | undefined>(initialMuscle)
   const [equipment, setEquipment] = useState<string | undefined>()
   const [creating, setCreating] = useState(false)
   const all = useLiveQuery(() => db.exercises.toArray(), [], [])
@@ -32,7 +32,7 @@ export function ExercisePicker({ onPick, onClose }: { onPick: (id: string) => vo
   )
 
   return (
-    <Sheet label="Add exercise" onClose={onClose} fixedHeight bare>
+    <Sheet label={title} onClose={onClose} fixedHeight bare>
       {creating ? (
         <CreateForm initialName={q} existing={all} onCancel={() => setCreating(false)} onCreated={onPick} />
       ) : (

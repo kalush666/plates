@@ -7,8 +7,9 @@ import { toDisplay } from './units'
  * 5: sets and routine entries may carry `groupId` (supersets). 6: optional `body` log.
  * 7: slim files: `exercises` holds only custom exercises (and bundled ones the app cannot rebuild); the bundled library is
  * re-added on restore and `exerciseTweaks` carries what the user changed on it. Older files (full exercise list) still restore.
+ * 8: workouts may carry `exerciseNotes` (a note per exercise id). Older files restore without them.
  */
-export const BACKUP_VERSION = 7
+export const BACKUP_VERSION = 8
 export class BackupError extends Error {}
 
 /** What the user changed on a bundled exercise (its own rest time, extra aliases). Everything else comes from the app. */
@@ -79,7 +80,7 @@ export function decodeBackup(text: string): BackupData {
 
   list(o, 'exercises', (e) => str(e.id) && str(e.name) && KINDS.includes(e.kind as string) && Array.isArray(e.muscleGroups) && Array.isArray(e.aliases) && (e.restSec === undefined || nbr(e.restSec)))
   if (o.exerciseTweaks !== undefined) list(o, 'exerciseTweaks', (t) => str(t.id) && (t.restSec === undefined || nbr(t.restSec)) && (t.aliases === undefined || (Array.isArray(t.aliases) && t.aliases.every(str))))
-  list(o, 'workouts', (w) => str(w.id) && nbr(w.startedAt) && nbr(w.endedAt) && str(w.name))
+  list(o, 'workouts', (w) => str(w.id) && nbr(w.startedAt) && nbr(w.endedAt) && str(w.name) && (w.exerciseNotes === undefined || (isObj(w.exerciseNotes) && Object.values(w.exerciseNotes).every(str))))
   list(o, 'sets', (s) => str(s.id) && str(s.workoutId) && str(s.exerciseId) && nbr(s.weightKg) && nbr(s.reps) && typeof s.isWarmup === 'boolean' && nbr(s.completedAt) && nbr(s.order) && (s.setType === undefined || SET_TYPE_IDS.includes(s.setType as string)) && (s.note === undefined || str(s.note)) && (s.tags === undefined || (Array.isArray(s.tags) && s.tags.every(str))) && (s.groupId === undefined || str(s.groupId)))
   list(o, 'templates', (t) => str(t.id) && Array.isArray(t.exercises) && t.exercises.every((e) => isObj(e) && (e.groupId === undefined || str(e.groupId))))
   list(o, 'unlocks', (u) => str(u.achievementId) && nbr(u.unlockedAt))
@@ -112,20 +113,24 @@ const duration = (ms: number) => {
 
 export const STRONG_HEADER = ['Date', 'Workout Name', 'Duration', 'Exercise Name', 'Set Order', 'Weight', 'Reps', 'Distance', 'Seconds', 'Notes', 'Workout Notes', 'RPE']
 
-/** Strong's column layout, weights in `unit`. Warm-ups are "W", drop sets "D", failure sets "F"; other sets are numbered per exercise. Set notes and tags go in Notes. */
+/** Strong's column layout, weights in `unit`. Warm-ups are "W", drop sets "D", failure sets "F"; other sets are numbered per exercise. Set notes and tags go in Notes, with the exercise's note on its first row. */
 export function toStrongCsv(workouts: Workout[], sets: WorkoutSet[], exercises: Pick<Exercise, 'id' | 'name'>[], unit: 'kg' | 'lb'): string {
   const names = new Map(exercises.map((e) => [e.id, e.name]))
   const lines = [STRONG_HEADER.join(',')]
   for (const w of [...workouts].sort((a, b) => a.startedAt - b.startedAt)) {
     const mine = sets.filter((s) => s.workoutId === w.id).sort((a, b) => a.order - b.order)
     const count = new Map<string, number>()
+    const noted = new Set<string>()
     for (const s of mine) {
       const mark = strongOrderMark(setTypeOf(s))
       // Only normal sets are numbered; D/F/W sets do not take a number.
       const n = mark ?? (count.set(s.exerciseId, (count.get(s.exerciseId) ?? 0) + 1), count.get(s.exerciseId)!)
+      // The exercise note rides in the Notes column of the exercise's first row, before the set note.
+      const exNote = noted.has(s.exerciseId) ? '' : (w.exerciseNotes?.[s.exerciseId] ?? '')
+      noted.add(s.exerciseId)
       lines.push([
         stamp(w.startedAt), w.name, duration(w.endedAt - w.startedAt), names.get(s.exerciseId) ?? 'Exercise', n,
-        toDisplay(s.weightKg, unit), s.reps, 0, 0, setNoteText(s), w.notes, s.rpe ?? '',
+        toDisplay(s.weightKg, unit), s.reps, 0, 0, [exNote, setNoteText(s)].filter(Boolean).join(' · '), w.notes, s.rpe ?? '',
       ].map(cell).join(','))
     }
   }

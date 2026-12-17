@@ -45,6 +45,8 @@ export class PlatesDB extends Dexie {
     this.version(5).stores({})
     // v6: `body` table, one row per day (weight and measurements). Starts empty; no rewrite of old rows.
     this.version(6).stores({ body: 'date' })
+    // v7: optional `exerciseNotes` on workouts and the draft's workout (a note per exercise). No index change; rows need no rewrite.
+    this.version(7).stores({})
   }
 }
 

@@ -9,6 +9,8 @@ export interface HistorySession {
   workoutId: string
   startedAt: number
   name: string
+  /** The note written for this exercise in that workout. */
+  note?: string
   sets: HistorySet[]
   /** Heaviest working load and total working volume (kg) of the session. */
   topKg: number
@@ -34,7 +36,7 @@ export interface ExerciseHistory { sessions: HistorySession[]; records: Exercise
  * PR flags per set as they happened, and all-time bests. Warm-ups are listed but never count toward bests.
  */
 export function exerciseHistory(
-  workouts: Pick<Workout, 'id' | 'startedAt' | 'name'>[], sets: WorkoutSet[], exercise: Pick<Exercise, 'id' | 'kind'>, bodyweightKg?: number,
+  workouts: Pick<Workout, 'id' | 'startedAt' | 'name' | 'exerciseNotes'>[], sets: WorkoutSet[], exercise: Pick<Exercise, 'id' | 'kind'>, bodyweightKg?: number,
 ): ExerciseHistory {
   const byId = new Map(workouts.map((w) => [w.id, w]))
   const mine = sets.filter((s) => s.exerciseId === exercise.id && byId.has(s.workoutId))
@@ -62,7 +64,8 @@ export function exerciseHistory(
     }
     if (volumeKg > 0 && (!records.volume || volumeKg > records.volume.value)) records.volume = { value: volumeKg, t: w.startedAt }
     sessions.push({
-      workoutId: wid, startedAt: w.startedAt, name: w.name, topKg, volumeKg,
+      workoutId: wid, startedAt: w.startedAt, name: w.name, topKg,
+      ...(w.exerciseNotes?.[exercise.id]?.trim() ? { note: w.exerciseNotes[exercise.id] } : {}), volumeKg,
       volumePr: prs.volume.has(`${wid}:${exercise.id}`),
       sets: ordered.map((s) => ({
         id: s.id, weightKg: s.weightKg, reps: s.reps, isWarmup: s.isWarmup, setType: setTypeOf(s), prs: prs.sets.get(s.id) ?? [],

@@ -45,6 +45,7 @@ export default function ExerciseHistory({ exerciseId, onClose }: { exerciseId: s
                   <span className="muted s">{s.name}{s.volumeKg > 0 ? ` · ${Math.round(w(s.volumeKg))} ${unit}` : ''}</span>
                   {s.volumePr && <span className="pr-pill">Volume PR</span>}
                 </div>
+                {s.note && <p className="muted s hist-exnote"><span className="sr-only">Note: </span>{s.note}</p>}
                 <ul className="hist-sets">
                   {s.sets.map((x) => (
                     <li key={x.id} className={x.isWarmup ? 'warm' : undefined}>

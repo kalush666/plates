@@ -62,4 +62,20 @@ describe('body log', () => {
     await saveBodyEntry({ date: '2026-03-01', weightKg: 80 }, d)
     expect(await d.body.count()).toBe(1)
   })
+  it('upgrades a v6 database to v7: old workouts have no exercise notes and a draft can take them', async () => {
+    const name = `body-up${n++}`
+    const { default: Dexie } = await import('dexie')
+    const old = new Dexie(name)
+    old.version(6).stores({ exercises: 'id, name, *aliases', workouts: 'id, startedAt', sets: 'id, workoutId, exerciseId, completedAt, [exerciseId+completedAt]', templates: 'id', settings: 'id', unlocks: 'achievementId', draft: 'id', restDays: 'date', plan: 'date', body: 'date' })
+    await old.table('workouts').put({ id: 'w', startedAt: 1, endedAt: 2, name: 'W', notes: '', source: 'app' })
+    await old.table('draft').put({ id: 'current', workout: { id: 'd', startedAt: 1, endedAt: 0, name: 'D', notes: '', source: 'app' }, sets: [] })
+    old.close()
+    const d = new PlatesDB(name)
+    expect((await d.workouts.get('w'))?.exerciseNotes).toBeUndefined()
+    const cur = (await d.draft.get('current'))!
+    await d.draft.put({ ...cur, workout: { ...cur.workout, exerciseNotes: { e: 'seat 4' } } })
+    expect((await d.draft.get('current'))?.workout.exerciseNotes).toEqual({ e: 'seat 4' })
+    await d.workouts.update('w', { exerciseNotes: { e: 'x' } })
+    expect((await d.workouts.get('w'))?.exerciseNotes).toEqual({ e: 'x' })
+  })
 })

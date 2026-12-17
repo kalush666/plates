@@ -449,3 +449,41 @@ for (const scheme of ['dark', 'light'] as const) {
     await screen(page, 'Quests with a done quest and a medal')
   })
 }
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`exercise menu with move, swap and note, the note sheet and a noted card pass the checks (${scheme})`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Start workout' }).click()
+    for (const [q, re] of [['bench press', /^bench press/i], ['barbell row', /barbell row/i]] as const) {
+      await page.getByRole('button', { name: 'Add exercise' }).click()
+      await page.getByPlaceholder(/search/i).fill(q)
+      await page.locator('.sheet .list button', { hasText: re, hasNotText: /create/i }).first().click()
+    }
+    await page.getByRole('button', { name: /^More for Bench press/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Bench press' }).getByRole('button', { name: /^Move up/ })).toBeDisabled()
+    await screen(page, 'Exercise menu with move, swap and note')
+    await page.getByRole('dialog').getByRole('button', { name: /^Note/ }).click()
+    await page.getByRole('dialog', { name: 'Note for Bench press' }).getByLabel('Note').fill('Seat 4, grip narrow')
+    await screen(page, 'Exercise note sheet')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: /^Note for Bench press: Seat 4/ })).toBeVisible()
+    await screen(page, 'Workout with an exercise note')
+    await page.getByRole('button', { name: /^More for Bench press/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Bench press' }).getByRole('button', { name: /^Note\s*Seat 4/ })).toBeVisible()
+    await screen(page, 'Exercise menu with a note')
+    await page.getByRole('dialog').getByRole('button', { name: /^Swap exercise/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Swap exercise' })).toBeVisible()
+    await screen(page, 'Swap picker')
+    await page.keyboard.press('Escape')
+    // past-workout editor with the note field
+    await page.getByRole('button', { name: 'Done', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Finish' }).click()
+    await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
+    await page.getByRole('button', { name: /^(Done|Close|Continue|Back to Home)/ }).first().click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'Edit workout' }).getByLabel('Note for Bench press')).toHaveValue('Seat 4, grip narrow')
+    await screen(page, 'Edit workout sheet with exercise notes')
+  })
+}

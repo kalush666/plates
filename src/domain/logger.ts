@@ -227,11 +227,20 @@ export function doneTime(d: DraftWorkout, now: number): number {
   return sameDay || d.workout.startedAt > now ? now : d.workout.startedAt
 }
 
+/** Drops exercise notes of exercises that have no set left (a note never outlives its exercise). */
+export function pruneNotes(w: Workout, sets: WorkoutSet[]): Workout {
+  if (!w.exerciseNotes) return w
+  const here = new Set(sets.map((s) => s.exerciseId))
+  const kept = Object.entries(w.exerciseNotes).filter(([id, t]) => here.has(id) && t.trim())
+  const { exerciseNotes: _, ...rest } = w
+  return kept.length ? { ...rest, exerciseNotes: Object.fromEntries(kept) } : rest
+}
+
 /** Finished workout: only completed sets are kept. Null if nothing was done. */
 export function finalize(d: DraftWorkout, now: number): DraftWorkout | null {
   const sets = d.sets.filter(isDone)
   if (!sets.length) return null
-  return { workout: { ...d.workout, endedAt: now }, sets }
+  return { workout: pruneNotes({ ...d.workout, endedAt: now }, sets), sets }
 }
 
 export const REST_ADJUST_SEC = 30

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { DEFAULT_SETTINGS, db, getSettings } from '../db/schema'
 import { setNoteText, setTypeLabel, setTypeOf } from '../domain/setTypes'
 import { toDisplay, toKg } from '../domain/units'
-import { removeLoggedSet, renameWorkout, updateLoggedSet } from '../db/workoutEdit'
+import { removeLoggedSet, renameWorkout, setLoggedExerciseNote, updateLoggedSet } from '../db/workoutEdit'
+import { MAX_EXERCISE_NOTE } from '../domain/exerciseEdit'
 import { Glyph } from './icons'
 import { Sheet } from './Sheet'
 
@@ -18,6 +19,7 @@ export function WorkoutEditor({ workoutId, onClose }: { workoutId: string; onClo
   const gone = data !== undefined && !data.w
   useEffect(() => { if (gone) onClose() }, [gone, onClose])
   if (!data || !data.w) return null
+  const exIds = [...new Set(data.sets.map((s) => s.exerciseId))]
   return (
     <Sheet label="Edit workout" onClose={onClose} footer={<button className="pill primary grow" onClick={onClose}>Done</button>}>
       <label className="field-label" htmlFor="we-name">Name</label>
@@ -36,6 +38,15 @@ export function WorkoutEditor({ workoutId, onClose }: { workoutId: string; onClo
           </li>
         ))}
       </ul>
+      {exIds.length > 0 && (
+        <div className="ex-notes-edit">
+          <h3 className="section">Exercise notes</h3>
+          {exIds.map((id) => (
+            <input key={id} className="search" maxLength={MAX_EXERCISE_NOTE} aria-label={`Note for ${data.names.get(id) ?? 'Exercise'}`} placeholder={`Note for ${data.names.get(id) ?? 'Exercise'}`}
+              defaultValue={data.w!.exerciseNotes?.[id] ?? ''} onChange={(e) => { const v = e.target.value; void setLoggedExerciseNote(workoutId, id, v) }} />
+          ))}
+        </div>
+      )}
     </Sheet>
   )
 }

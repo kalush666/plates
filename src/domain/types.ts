@@ -24,6 +24,8 @@ export interface Workout {
   endedAt: number
   name: string
   notes: string
+  /** Note per exercise id for this workout ("seat 4, grip narrow"). Optional: older rows have none. */
+  exerciseNotes?: Record<string, string>
   source: Source
 }
 
