@@ -143,5 +143,8 @@ Research basis: Apple HIG minimum tap target 44x44pt (rows may shrink to it, no 
 ### Other tabs
 Workouts: routine rows 64px with thumbnails; Progress and You: same scale, cards instead of bare text, Memories grid unchanged.
 
-### Open items for the owner
-Exact Liftoff elements to copy beyond the above, and whether Previous column should show last session's set or best set.
+### Decisions (owner)
+- Overall goal: intuitive and clean; nothing else specific to add from the Liftoff screenshots.
+- Previous column shows last session's same set (tap to copy).
+- Build in two steps: (1) Home plus the size scale across the app, review screenshots; (2) workout screen.
+- Status: design awaiting final approval before step 1 starts.
