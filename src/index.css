@@ -14,6 +14,7 @@
   --fg: var(--ink);
   --muted: #5b6672; /* Steel darkened to pass AA (4.5:1) for small text */
   --line: var(--steel);
+  --card: #ffffff;
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
   --font-num: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   color-scheme: light dark;
@@ -24,6 +25,7 @@
     --bg: #202427;
     --fg: var(--chalk);
     --muted: #a9b3bd;
+    --card: #2b3136;
   }
 }
 
@@ -66,6 +68,7 @@ h1 { font-size: 2rem; }
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tabs button {
+  display: grid; justify-items: center; align-content: center; gap: 2px;
   min-height: 56px;
   background: none;
   border: 0;
@@ -82,11 +85,13 @@ h1 { font-size: 2rem; }
   min-height: 48px;
   padding: 0 1.25rem;
   border: 0;
-  border-radius: 8px;
-  background: var(--fg);
-  color: var(--bg);
+  border-bottom: 4px solid #174582;
+  border-radius: 12px;
+  background: var(--blue);
+  color: #fff;
   font: 700 1rem var(--font-body);
 }
+.btn:active { transform: translateY(2px); border-bottom-width: 2px; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -105,6 +110,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .row.static { cursor: default; }
 .link { background: none; border: 0; min-height: 44px; padding: 0 0.5rem; text-decoration: underline; color: var(--fg); }
 .btn.secondary { background: none; color: var(--fg); border: 2px solid var(--fg); }
+.btn.secondary:active { transform: none; }
 .bottom-action { position: sticky; bottom: 0; padding: 1rem 0; background: var(--bg); }
 .bottom-action .btn { width: 100%; }
 .title-input { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); padding: 0.25rem 0; }
@@ -186,3 +192,16 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 /* Notices */
 .notice { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 0.5rem; }
 .notice p { margin: 0 0 0.25rem; }
+
+/* Phase 9: icons, cards, badge */
+.icon { flex: none; }
+.card { display: flex; align-items: center; gap: 1rem; background: var(--card); border-radius: 16px; padding: 1rem; margin: 1rem 0; }
+.card p { margin: 0.25rem 0 0; }
+.card-yellow { flex-direction: column; align-items: flex-start; border-left: 8px solid var(--yellow); }
+.row-label { display: flex; align-items: center; gap: 0.75rem; }
+.back { padding-left: 0; }
+.section.first { margin-top: 1rem; }
+.badge-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
+.badge { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; border-bottom: 4px solid #a51d2e; }
+.badge .num { font-size: 1.75rem; }
+.badge-bar { flex: 1; display: grid; gap: 2px; }

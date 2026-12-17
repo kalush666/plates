@@ -18,7 +18,7 @@ export function History() {
   }
   return (
     <>
-      <h1>History</h1>
+      <h2 className="section">History</h2>
       {rows.length === 0 && <p className="muted">No workouts yet.</p>}
       <ul className="list">
         {rows.map(({ w, sets }) => (

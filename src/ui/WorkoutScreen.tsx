@@ -26,10 +26,12 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   const [name, setName] = useState(draft.workout.name)
 
   // Always read the latest draft from the DB so quick taps never overwrite each other with stale state.
-  const mutate = async (fn: (d: DraftWorkout) => DraftWorkout) => {
-    const cur = await getDraft()
-    if (cur) await saveDraft(fn(cur))
-  }
+  // One read-write transaction per edit, so two quick edits queue instead of overwriting each other.
+  const mutate = (fn: (d: DraftWorkout) => DraftWorkout) =>
+    db.transaction('rw', db.draft, async () => {
+      const cur = await getDraft()
+      if (cur) await saveDraft(fn(cur))
+    })
 
   // Done starts the rest timer; tapping Done again to undo a set leaves a running timer alone.
   const toggle = async (setId: string) => {

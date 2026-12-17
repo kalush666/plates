@@ -1,0 +1,23 @@
+import type { ReactNode } from 'react'
+
+/** Flat, rounded, filled icons in the plate colours. Decorative: the label next to each one names it. */
+const C = { red: 'var(--red)', blue: 'var(--blue)', yellow: 'var(--yellow)', green: 'var(--green)', steel: 'var(--steel)', ink: '#16202b', white: '#fff' }
+
+const PATHS: Record<string, ReactNode> = {
+  home: <><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" fill={C.blue} /><rect x="9.5" y="13" width="5" height="8" rx="1.5" fill={C.white} /></>,
+  workouts: <><rect x="4" y="4" width="16" height="17" rx="3" fill={C.yellow} /><rect x="8" y="2" width="8" height="4" rx="1.5" fill={C.steel} /><rect x="7.5" y="10" width="9" height="2" rx="1" fill={C.ink} /><rect x="7.5" y="14.5" width="6" height="2" rx="1" fill={C.ink} /></>,
+  progress: <><rect x="3" y="13" width="5" height="8" rx="1.5" fill={C.green} /><rect x="9.5" y="8" width="5" height="13" rx="1.5" fill={C.yellow} /><rect x="16" y="3" width="5" height="18" rx="1.5" fill={C.red} /></>,
+  you: <><circle cx="12" cy="8" r="4.5" fill={C.red} /><path d="M3.5 21a8.5 8.5 0 0 1 17 0z" fill={C.red} /></>,
+  settings: <><circle cx="12" cy="12" r="9" fill={C.steel} /><circle cx="12" cy="12" r="3.5" fill={C.white} /></>,
+  data: <><ellipse cx="12" cy="6" rx="8" ry="3.5" fill={C.blue} /><path d="M4 6v12c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5V6c0 1.9-3.6 3.5-8 3.5S4 7.9 4 6z" fill={C.blue} opacity="0.75" /></>,
+  trophy: <><path d="M7 3h10v6a5 5 0 0 1-10 0z" fill={C.yellow} /><rect x="10.5" y="13" width="3" height="4" fill={C.yellow} /><rect x="7" y="17" width="10" height="4" rx="1.5" fill={C.yellow} /></>,
+  flame: <path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-7 1 1 2 2 2 3 1-2 1-5 1-8z" fill={C.red} />,
+  plate: <><circle cx="12" cy="12" r="10" fill={C.red} /><circle cx="12" cy="12" r="3" fill={C.white} /></>,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="3" fill={C.white} stroke={C.steel} strokeWidth="1.5" /><rect x="3" y="5" width="18" height="5" rx="2.5" fill={C.red} /></>,
+}
+
+export type IconName = keyof typeof PATHS
+
+export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
+  return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">{PATHS[name]}</svg>
+}

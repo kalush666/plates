@@ -9,7 +9,7 @@ test('log a workout and finish it', async ({ page }) => {
   await page.getByRole('button', { name: 'Start workout' }).click()
   await page.getByRole('button', { name: 'Add exercise' }).click()
   await page.getByPlaceholder(/search/i).fill('bench press')
-  await page.locator('.sheet .list button').first().click()
+  await page.locator('.sheet .list button', { hasText: /bench press/i }).first().click()
   await page.getByRole('button', { name: 'Done', exact: true }).first().click()
   await page.getByRole('button', { name: 'Finish' }).click()
   await expect(page.getByText(/XP/).first()).toBeVisible()
@@ -20,7 +20,8 @@ test('reload resumes the draft', async ({ page }) => {
   await page.getByRole('button', { name: 'Start workout' }).click()
   await page.getByLabel('Workout name').fill('Leg day')
   await page.getByRole('button', { name: 'Add exercise' }).click()
-  await page.locator('.sheet .list button').first().click()
+  await page.getByPlaceholder(/search/i).fill('bench press')
+  await page.locator('.sheet .list button', { hasText: /bench press/i }).first().click()
   // The field is driven by the saved draft, so this passes only once the write has landed.
   await expect(page.getByLabel('Workout name')).toHaveValue('Leg day')
   await expect(page.getByRole('button', { name: 'Done', exact: true })).toHaveCount(1)
@@ -32,6 +33,7 @@ test('reload resumes the draft', async ({ page }) => {
 test('import a Strong fixture, and re-importing adds nothing', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'You' }).click()
+  await page.getByRole('button', { name: 'Data' }).click()
   const pick = async () => {
     const chooser = page.waitForEvent('filechooser')
     await page.getByRole('button', { name: /Import from Strong or Hevy/ }).click()

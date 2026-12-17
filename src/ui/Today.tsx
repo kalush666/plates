@@ -19,7 +19,7 @@ export function Today() {
   }
   return (
     <>
-      <h1>Today</h1>
+      <h2 className="section first">Today</h2>
       <Notices />
       {fromFriday && left > 0 && <p className="left"><span className="num">{left}</span> <span className="muted">to go this week</span></p>}
       {recent.length > 0 && <h2 className="section">Repeat a recent workout</h2>}
