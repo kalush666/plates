@@ -249,3 +249,5 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .mem.today { border-color: var(--blue); }
 .mem .num { font-size: 1.125rem; }
 .mem.empty { background: none; color: var(--muted); }
+.card-blue { border-left: 8px solid var(--blue); }
+.card h2 { font-size: 1.25rem; }

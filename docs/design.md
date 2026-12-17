@@ -45,7 +45,7 @@ See CLAUDE.md tokens. Single column, left aligned, actions in bottom third, sets
 
 ---
 
-# v2 redesign (approved; phases 9-12 built, 13 follows)
+# v2 redesign (approved; phases 9-13 built)
 
 ## Why
 Screens read as empty (Today: one button) or crowded (You: level, streak, settings, data, achievements on one page). Research (below) points the same way: the home screen shows today's plan with one obvious start action, details sit behind a tap, and the gym test is "one hand, mid-set".

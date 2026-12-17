@@ -128,3 +128,16 @@ test('you tab shows the last two weeks', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Last two weeks' })).toBeVisible()
   await expect(page.locator('.mem')).toHaveCount(14)
 })
+
+test('build my plan creates routines and a schedule, and can be undone', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Workouts' }).click()
+  await page.getByRole('button', { name: 'Build my plan' }).click()
+  await page.getByRole('group', { name: 'Days per week' }).getByRole('button', { name: '4' }).click()
+  await expect(page.getByText('Upper body A')).toBeVisible()
+  await page.getByRole('button', { name: 'Create plan' }).click()
+  await expect(page.getByText('Upper body A').first()).toBeVisible()
+  await expect(page.getByLabel('Monday')).not.toHaveValue('')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('Upper body A')).toHaveCount(0)
+})

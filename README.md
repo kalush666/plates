@@ -1,6 +1,6 @@
 # Plates
 
-Gamified workout tracker (iOS PWA). See `CLAUDE.md` and `docs/design.md`.
+Gamified workout tracker (iOS PWA): week calendar, routines and weekly schedule, day streak with rest days, plan builder, XP and levels. See `CLAUDE.md` and `docs/design.md`.
 
 ## Develop
 `npm ci`, then `npm run dev`. Checks: `npm run typecheck`, `npm test`, `npm run e2e`.

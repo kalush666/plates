@@ -5,6 +5,7 @@ import { db } from '../db/schema'
 import { deleteRoutine, duplicateRoutine, listRoutines, saveRoutine, startRoutine } from '../db/routines'
 import { newRoutine } from '../domain/routines'
 import { Icon } from './icons'
+import { BuildPlan } from './BuildPlan'
 import { RoutineEditor } from './RoutineEditor'
 import { ScheduleEditor } from './ScheduleEditor'
 import { useUndo } from './undo'
@@ -12,9 +13,11 @@ import { useUndo } from './undo'
 export function Workouts() {
   const offerUndo = useUndo()
   const [editing, setEditing] = useState<string>()
+  const [planning, setPlanning] = useState(false)
   const routines = useLiveQuery(listRoutines, [], [])
   const exercises = useLiveQuery(() => db.exercises.toArray(), [], [])
 
+  if (planning) return <BuildPlan onClose={() => setPlanning(false)} />
   if (editing) return <RoutineEditor id={editing} onClose={() => setEditing(undefined)} />
 
   const create = async () => { const r = newRoutine(crypto.randomUUID()); await saveRoutine(r); setEditing(r.id) }
@@ -27,6 +30,14 @@ export function Workouts() {
   return (
     <>
       <h1>Workouts</h1>
+      <section className="card card-blue" aria-label="Build my plan">
+        <Icon name="calendar" size={56} />
+        <div>
+          <h2>Build my plan</h2>
+          <p>Answer a few questions and get routines and a weekly schedule.</p>
+          <button className="link" onClick={() => setPlanning(true)}>Build my plan</button>
+        </div>
+      </section>
       {routines.length === 0 && (
         <section className="card card-yellow" aria-label="Routines">
           <Icon name="workouts" size={56} />
