@@ -1,8 +1,9 @@
 import type { Exercise, Plan, RestDay, Settings, Template, Unlock, Workout, WorkoutSet } from './types'
+import { setNoteText, setTypeOf, strongOrderMark } from './setTypes'
 import { toDisplay } from './units'
 
-/** 3: exercises may carry `restSec`; settings may carry `showRpe` and `plateKit`. Older files still restore. */
-export const BACKUP_VERSION = 3
+/** 3: exercises may carry `restSec`; settings may carry `showRpe` and `plateKit`. 4: sets may carry `setType`, `note`, `tags`. Older files still restore. */
+export const BACKUP_VERSION = 4
 export class BackupError extends Error {}
 
 export interface BackupData {
@@ -25,6 +26,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const str = (v: unknown) => typeof v === 'string'
 const nbr = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
 const KINDS = ['weighted', 'bodyweight', 'assisted']
+const SET_TYPE_IDS = ['normal', 'warmup', 'drop', 'failure']
 
 function list(o: Record<string, unknown>, key: string, ok: (r: Record<string, unknown>) => boolean): void {
   const v = o[key]
@@ -41,7 +43,7 @@ export function decodeBackup(text: string): BackupData {
 
   list(o, 'exercises', (e) => str(e.id) && str(e.name) && KINDS.includes(e.kind as string) && Array.isArray(e.muscleGroups) && Array.isArray(e.aliases) && (e.restSec === undefined || nbr(e.restSec)))
   list(o, 'workouts', (w) => str(w.id) && nbr(w.startedAt) && nbr(w.endedAt) && str(w.name))
-  list(o, 'sets', (s) => str(s.id) && str(s.workoutId) && str(s.exerciseId) && nbr(s.weightKg) && nbr(s.reps) && typeof s.isWarmup === 'boolean' && nbr(s.completedAt) && nbr(s.order))
+  list(o, 'sets', (s) => str(s.id) && str(s.workoutId) && str(s.exerciseId) && nbr(s.weightKg) && nbr(s.reps) && typeof s.isWarmup === 'boolean' && nbr(s.completedAt) && nbr(s.order) && (s.setType === undefined || SET_TYPE_IDS.includes(s.setType as string)) && (s.note === undefined || str(s.note)) && (s.tags === undefined || (Array.isArray(s.tags) && s.tags.every(str))))
   list(o, 'templates', (t) => str(t.id) && Array.isArray(t.exercises))
   list(o, 'unlocks', (u) => str(u.achievementId) && nbr(u.unlockedAt))
   if (o.settings !== undefined && !(isObj(o.settings) && ['kg', 'lb'].includes(o.settings.unit as string) && nbr(o.settings.weeklyGoal) && nbr(o.settings.restDefaultSec))) {
@@ -70,7 +72,7 @@ const duration = (ms: number) => {
 
 export const STRONG_HEADER = ['Date', 'Workout Name', 'Duration', 'Exercise Name', 'Set Order', 'Weight', 'Reps', 'Distance', 'Seconds', 'Notes', 'Workout Notes', 'RPE']
 
-/** Strong's column layout, weights in `unit`. Warm-ups are "W"; other sets are numbered per exercise. */
+/** Strong's column layout, weights in `unit`. Warm-ups are "W", drop sets "D", failure sets "F"; other sets are numbered per exercise. Set notes and tags go in Notes. */
 export function toStrongCsv(workouts: Workout[], sets: WorkoutSet[], exercises: Pick<Exercise, 'id' | 'name'>[], unit: 'kg' | 'lb'): string {
   const names = new Map(exercises.map((e) => [e.id, e.name]))
   const lines = [STRONG_HEADER.join(',')]
@@ -78,10 +80,12 @@ export function toStrongCsv(workouts: Workout[], sets: WorkoutSet[], exercises: 
     const mine = sets.filter((s) => s.workoutId === w.id).sort((a, b) => a.order - b.order)
     const count = new Map<string, number>()
     for (const s of mine) {
-      const n = s.isWarmup ? 'W' : (count.set(s.exerciseId, (count.get(s.exerciseId) ?? 0) + 1), count.get(s.exerciseId)!)
+      const mark = strongOrderMark(setTypeOf(s))
+      // Only normal sets are numbered; D/F/W sets do not take a number.
+      const n = mark ?? (count.set(s.exerciseId, (count.get(s.exerciseId) ?? 0) + 1), count.get(s.exerciseId)!)
       lines.push([
         stamp(w.startedAt), w.name, duration(w.endedAt - w.startedAt), names.get(s.exerciseId) ?? 'Exercise', n,
-        toDisplay(s.weightKg, unit), s.reps, 0, 0, '', w.notes, s.rpe ?? '',
+        toDisplay(s.weightKg, unit), s.reps, 0, 0, setNoteText(s), w.notes, s.rpe ?? '',
       ].map(cell).join(','))
     }
   }

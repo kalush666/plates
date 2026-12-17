@@ -1,4 +1,4 @@
-import type { Workout, WorkoutSet } from './types'
+import type { SetType, Workout, WorkoutSet } from './types'
 
 /** In-progress workout. Sets with completedAt === 0 are not done yet. */
 export interface DraftWorkout {
@@ -49,6 +49,45 @@ export function addSet(d: DraftWorkout, exerciseId: string, id: string, history?
 
 export function updateSet(d: DraftWorkout, setId: string, patch: Partial<Pick<WorkoutSet, 'weightKg' | 'reps' | 'rpe' | 'isWarmup'>>): DraftWorkout {
   return { ...d, sets: d.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) }
+}
+
+/** Set type. Warm-up sets `isWarmup` (no XP); drop and failure keep it false and are stored as `setType`. */
+export function setSetType(d: DraftWorkout, setId: string, type: SetType): DraftWorkout {
+  return {
+    ...d,
+    sets: d.sets.map((s) => {
+      if (s.id !== setId) return s
+      const { setType: _, ...rest } = s
+      return { ...rest, isWarmup: type === 'warmup', setType: type }
+    }),
+  }
+}
+
+const MAX_NOTE = 200
+
+/** Per-set note, trimmed of nothing while typing (so spaces survive) but capped. An empty note is removed. */
+export function setSetNote(d: DraftWorkout, setId: string, note: string): DraftWorkout {
+  return {
+    ...d,
+    sets: d.sets.map((s) => {
+      if (s.id !== setId) return s
+      const { note: _, ...rest } = s
+      return note.trim() ? { ...rest, note: note.slice(0, MAX_NOTE) } : rest
+    }),
+  }
+}
+
+/** Adds the tag, or removes it when the set already has it. No tags left removes the field. */
+export function toggleSetTag(d: DraftWorkout, setId: string, tag: string): DraftWorkout {
+  return {
+    ...d,
+    sets: d.sets.map((s) => {
+      if (s.id !== setId) return s
+      const { tags: cur, ...rest } = s
+      const next = cur?.includes(tag) ? cur.filter((t) => t !== tag) : [...(cur ?? []), tag]
+      return next.length ? { ...rest, tags: next } : rest
+    }),
+  }
 }
 
 /** RPE (rate of perceived exertion) 1 to 10 in half steps. Passing undefined, or the value already set, clears it. */

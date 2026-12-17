@@ -1,3 +1,4 @@
+import { setTypeLabel, setTypeMark } from '../domain/setTypes'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { loadExerciseHistory } from '../db/history'
@@ -47,10 +48,11 @@ export default function ExerciseHistory({ exerciseId, onClose }: { exerciseId: s
                 <ul className="hist-sets">
                   {s.sets.map((x) => (
                     <li key={x.id} className={x.isWarmup ? 'warm' : undefined}>
-                      {x.isWarmup && <><span aria-hidden="true">W </span><span className="sr-only">Warm-up </span></>}
+                      {x.setType !== 'normal' && <><span aria-hidden="true">{setTypeMark(x.setType)} </span><span className="sr-only">{setTypeLabel(x.setType)} </span></>}
                       <span className="num">{w(x.weightKg)} × {x.reps}</span>
                       {x.rpe !== undefined && <span className="muted s"> @{x.rpe}</span>}
                       {x.prs.length > 0 && <span className="pr-pill">PR</span>}
+                      {x.note && <span className="muted s hist-note"> {x.note}</span>}
                     </li>
                   ))}
                 </ul>

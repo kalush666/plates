@@ -42,7 +42,28 @@ describe('schema v3 migration', () => {
     await saveSettings({ showRpe: true, plateKit: { kg: { bar: 15, plates: [10, 5] } } }, d)
     expect((await d.exercises.get('bench'))?.restSec).toBe(120)
     expect((await getSettings(d)).showRpe).toBe(true)
-    expect(d.verno).toBe(3)
+    expect(d.verno).toBe(4)
+  })
+})
+
+describe('schema v4 migration', () => {
+  it('gives existing sets and the draft a setType from isWarmup and keeps everything else', async () => {
+    const old = new Dexie('mig-v3')
+    old.version(1).stores({
+      exercises: 'id, name, *aliases', workouts: 'id, startedAt', sets: 'id, workoutId, exerciseId, completedAt, [exerciseId+completedAt]',
+      templates: 'id', settings: 'id', unlocks: 'achievementId', draft: 'id',
+    })
+    old.version(2).stores({ restDays: 'date', plan: 'date' })
+    old.version(3).stores({})
+    const set = (id: string, isWarmup: boolean) => ({ id, workoutId: 'w', exerciseId: 'bench', order: 0, weightKg: 60, reps: 5, isWarmup, completedAt: 1 })
+    await old.table('sets').bulkPut([set('a', true), set('b', false)])
+    await old.table('draft').put({ id: 'current', workout: { id: 'd' }, sets: [set('c', true), set('d', false)] })
+    old.close()
+    const d = new PlatesDB('mig-v3')
+    expect((await d.sets.get('a'))).toMatchObject({ isWarmup: true, setType: 'warmup', weightKg: 60 })
+    expect((await d.sets.get('b'))).toMatchObject({ isWarmup: false, setType: 'normal' })
+    expect((await d.draft.get('current'))!.sets.map((s) => s.setType)).toEqual(['warmup', 'normal'])
+    expect(d.verno).toBe(4)
   })
 })
 

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { DEFAULT_SETTINGS, db, getSettings } from '../db/schema'
+import { setNoteText, setTypeLabel, setTypeOf } from '../domain/setTypes'
 import { toDisplay, toKg } from '../domain/units'
 import { removeLoggedSet, renameWorkout, updateLoggedSet } from '../db/workoutEdit'
 import { Glyph } from './icons'
@@ -26,7 +27,7 @@ export function WorkoutEditor({ workoutId, onClose }: { workoutId: string; onClo
       <ul className="list flat">
         {data.sets.map((s) => (
           <li key={s.id} className="row static edit-row">
-            <span className="grow stack"><span>{data.names.get(s.exerciseId) ?? 'Exercise'}</span>{s.isWarmup && <span className="muted s">Warm-up</span>}</span>
+            <span className="grow stack"><span>{data.names.get(s.exerciseId) ?? 'Exercise'}</span>{(setTypeOf(s) !== 'normal' || setNoteText(s)) && <span className="muted s">{[setTypeOf(s) !== 'normal' ? setTypeLabel(setTypeOf(s)) : '', setNoteText(s)].filter(Boolean).join(' · ')}</span>}</span>
             <input className="search num-in" type="number" inputMode="decimal" step={0.5} min={0} aria-label={`${data.names.get(s.exerciseId)} weight ${unit}`}
               defaultValue={toDisplay(s.weightKg, unit)} key={unit} onBlur={(e) => { const v = e.target.valueAsNumber; if (v >= 0) void updateLoggedSet(s.id, { weightKg: toKg(v, unit) }) }} />
             <input className="search num-in" type="number" inputMode="numeric" min={0} aria-label={`${data.names.get(s.exerciseId)} reps`}

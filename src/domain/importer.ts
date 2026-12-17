@@ -88,7 +88,7 @@ export function buildImport(
     kept.forEach((s, i) => plan.sets.push({
       id: `${w.id}-${i}`, workoutId: w.id, exerciseId: target.get(normalize(s.exerciseName))!, order: i,
       weightKg: s.weightKg, reps: s.reps, isWarmup: s.isWarmup, completedAt: w.startedAt + i + 1,
-      ...(s.rpe ? { rpe: s.rpe } : {}),
+      ...(s.rpe ? { rpe: s.rpe } : {}), ...(s.setType ? { setType: s.setType } : {}), ...(s.note ? { note: s.note } : {}),
     }))
   }
   return plan

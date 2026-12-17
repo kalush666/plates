@@ -1,8 +1,9 @@
 import { e1rm, findPrs } from './pr'
-import type { Exercise, PrKind, Workout, WorkoutSet } from './types'
+import { setNoteText, setTypeOf } from './setTypes'
+import type { Exercise, PrKind, SetType, Workout, WorkoutSet } from './types'
 import { effectiveLoad, volume } from './xp'
 
-export interface HistorySet { id: string; weightKg: number; reps: number; rpe?: number; isWarmup: boolean; prs: PrKind[] }
+export interface HistorySet { id: string; weightKg: number; reps: number; rpe?: number; isWarmup: boolean; setType: SetType; note?: string; prs: PrKind[] }
 
 export interface HistorySession {
   workoutId: string
@@ -64,7 +65,8 @@ export function exerciseHistory(
       workoutId: wid, startedAt: w.startedAt, name: w.name, topKg, volumeKg,
       volumePr: prs.volume.has(`${wid}:${exercise.id}`),
       sets: ordered.map((s) => ({
-        id: s.id, weightKg: s.weightKg, reps: s.reps, isWarmup: s.isWarmup, prs: prs.sets.get(s.id) ?? [],
+        id: s.id, weightKg: s.weightKg, reps: s.reps, isWarmup: s.isWarmup, setType: setTypeOf(s), prs: prs.sets.get(s.id) ?? [],
+        ...(setNoteText(s) ? { note: setNoteText(s) } : {}),
         ...(s.rpe ? { rpe: s.rpe } : {}),
       })),
     })

@@ -254,7 +254,7 @@ test('workout controls have 44px hit areas', async ({ page }) => {
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   for (const loc of [
     page.getByRole('button', { name: 'More' }), page.getByRole('button', { name: 'Finish' }), page.getByLabel('Workout name'),
-    page.getByRole('button', { name: /^Remove set 1/ }), page.getByRole('button', { name: /^Set 1\. Tap/ }),
+    page.getByRole('button', { name: /^Remove set 1/ }), page.getByRole('button', { name: /^Set 1\. Type/ }),
     page.getByRole('button', { name: 'Subtract 30 seconds' }), page.getByRole('button', { name: 'Add 30 seconds' }), page.getByRole('button', { name: 'Skip' }),
   ]) {
     const b = (await loc.boundingBox())!
@@ -462,4 +462,49 @@ test('per-exercise rest: own time wins over the default, and it can be set from 
   await page.getByRole('dialog', { name: 'Rest time' }).getByRole('button', { name: '2:00', exact: true }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: /^Rest 2:00 for Bench press$/ })).toBeVisible()
+})
+
+test('set types, tags and notes: drop set keeps XP, warm-up earns none, note shows under the set and in history', async ({ page }) => {
+  await page.goto('/')
+  await addBench(page)
+  await page.getByRole('button', { name: 'Add set' }).click()
+  await page.getByRole('button', { name: 'Add set' }).click()
+  await expect(page.getByLabel('Set 3 weight (kg)')).toBeVisible()
+  for (const [n, w] of [[1, '40'], [2, '60'], [3, '50']] as const) {
+    await page.getByLabel(`Set ${n} weight (kg)`).fill(w)
+    await page.getByLabel(`Set ${n} reps`).fill('5')
+  }
+  // set 1: warm-up
+  await page.getByRole('button', { name: /^Set 1\. Type, tags and note/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Set 1' })
+  await dialog.getByRole('button', { name: 'Warm-up' }).click()
+  await expect(dialog.getByRole('button', { name: 'Warm-up' })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: /^Set 1, warm-up/ })).toHaveText('W')
+  // set 3: drop set with a tag and a note
+  await page.getByRole('button', { name: /^Set 3\. Type, tags and note/ }).click()
+  const d3 = page.getByRole('dialog', { name: 'Set 3' })
+  await d3.getByRole('button', { name: 'Drop set' }).click()
+  await d3.getByRole('button', { name: 'Pain' }).click()
+  await d3.getByLabel('Note').fill('left shoulder pinched')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: /^Set 3, drop set/ })).toHaveText('D')
+  await expect(page.locator('.set-note')).toContainText('Pain · left shoulder pinched')
+  for (let i = 1; i <= 3; i++) {
+    await page.getByRole('button', { name: 'Done', exact: true }).first().click()
+    await expect(page.getByRole('button', { name: 'Set done, tap to undo' })).toHaveCount(i)
+  }
+  await page.reload() // saved in the draft
+  await expect(page.locator('.set-note')).toContainText('left shoulder pinched')
+  await page.getByRole('button', { name: 'Finish' }).click()
+  // 2 working sets (normal 60x5 = 13 XP, drop 50x5 = 12 XP) + 50 workout bonus; the warm-up earns none
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
+  await expect(page.locator('.hero .num').first()).toHaveText('+75')
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Progress' }).click()
+  await page.getByRole('button', { name: 'History' }).click()
+  const hist = page.getByRole('dialog')
+  await expect(hist).toContainText('Warm-up')
+  await expect(hist).toContainText('Drop set')
+  await expect(hist).toContainText('Pain · left shoulder pinched')
 })

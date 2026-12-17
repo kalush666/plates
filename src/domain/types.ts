@@ -27,6 +27,9 @@ export interface Workout {
   source: Source
 }
 
+/** Warm-up earns no XP and no records; drop and failure sets count like normal working sets. */
+export type SetType = 'normal' | 'warmup' | 'drop' | 'failure'
+
 export interface WorkoutSet {
   id: string
   workoutId: string
@@ -35,7 +38,14 @@ export interface WorkoutSet {
   weightKg: number
   reps: number
   rpe?: number
+  /** Authoritative for the XP and record rules: warm-up sets are skipped everywhere. */
   isWarmup: boolean
+  /** Drop and failure marks (warm-up is `isWarmup`). Missing = normal. */
+  setType?: SetType
+  /** Free text such as "left shoulder pinched". */
+  note?: string
+  /** Quick tags from `QUICK_TAGS`. */
+  tags?: string[]
   completedAt: number
 }
 

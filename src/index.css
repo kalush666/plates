@@ -729,3 +729,9 @@ label.row.static.setting {
 @keyframes pr-pop { 0% { transform: scale(1.8); } 60% { transform: scale(0.95); } 100% { transform: scale(1); } }
 .set-row.done .prev { color: var(--fg); }
 .targets { flex-wrap: wrap; align-items: center; }
+
+/* Set type mark (W, D, F) and the note line under a set */
+.set-row .set-no.marked { color: var(--accent-text); font-weight: 700; }
+.set-row .set-note { grid-column: 1 / -1; display: block; width: 100%; min-height: 44px; padding: 0 0 0 44px; text-align: left; font: 400 0.8125rem var(--font-body); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-sub { margin: 6px 0 0; }
+

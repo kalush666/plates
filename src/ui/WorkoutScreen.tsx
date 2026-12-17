@@ -20,6 +20,8 @@ import { RestTimer } from './RestTimer'
 import { WorkoutClock } from './WorkoutClock'
 import { ExercisePicker } from './ExercisePicker'
 import { ExerciseHistorySheet } from './ExerciseHistorySheet'
+import { SetSheet } from './SetSheet'
+import { setNoteText, setTypeLabel, setTypeMark, setTypeOf } from '../domain/setTypes'
 import { PlateCalculator } from './PlateCalculator'
 import { RestSheet } from './RestSheet'
 import { restSecFor } from '../domain/rest'
@@ -43,6 +45,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [picking, setPicking] = useState(false)
   const [history, setHistory] = useState<string>()
+  const [detail, setDetail] = useState<string>()
   const [error, setError] = useState('')
   const [name, setName] = useState(draft.workout.name)
   const [notes, setNotes] = useState(draft.workout.notes)
@@ -172,7 +175,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
               {!collapsed && <ExerciseSets
                 exId={exId} kind={ex?.kind} unit={unit} sets={sets} prs={prs}
                 onPatch={(id, patch) => mutate((d) => updateSet(d, id, patch))}
-                onToggle={toggle} onRemove={remove} onAdd={() => pick(exId)} showRpe={!!settings.showRpe} burstId={burst?.id}
+                onToggle={toggle} onRemove={remove} onAdd={() => pick(exId)} onDetail={setDetail} showRpe={!!settings.showRpe} burstId={burst?.id}
                 onRpe={(id, v) => mutate((d) => setRpe(d, id, v))}
               />}
             </section>
@@ -196,6 +199,9 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
       {history && <ExerciseHistorySheet exerciseId={history} onClose={() => setHistory(undefined)} />}
       {restFor && <RestSheet exerciseId={restFor} name={library.get(restFor)?.name ?? 'this exercise'} restSec={library.get(restFor)?.restSec} defaultSec={settings.restDefaultSec} onClose={() => setRestFor(undefined)} />}
       {plates !== undefined && <PlateCalculator unit={unit} kit={kitFor(settings.plateKit, unit)} initial={plates} onClose={() => setPlates(undefined)} />}
+      {detail && draft.sets.some((s) => s.id === detail) && (
+        <SetSheet n={setsFor(draft, draft.sets.find((s) => s.id === detail)!.exerciseId).findIndex((s) => s.id === detail) + 1} set={draft.sets.find((s) => s.id === detail)!} mutate={mutate} onClose={() => setDetail(undefined)} />
+      )}
       {picking && <ExercisePicker onPick={pick} onClose={() => setPicking(false)} />}
     </div>
   )
@@ -209,12 +215,12 @@ function LastTime({ exerciseId, muscle, unit }: { exerciseId: string; muscle?: s
 
 const RPE_VALUES = [6, 7, 8, 9, 10]
 
-type Patch = Partial<Pick<WorkoutSet, 'weightKg' | 'reps' | 'isWarmup'>>
+type Patch = Partial<Pick<WorkoutSet, 'weightKg' | 'reps'>>
 
 /** Set rows for one exercise: Previous (tap to copy), typed weight and reps, and the check. */
-function ExerciseSets({ exId, kind, unit, sets, prs, burstId, showRpe, onRpe, onPatch, onToggle, onRemove, onAdd }: {
+function ExerciseSets({ exId, kind, unit, sets, prs, burstId, showRpe, onRpe, onPatch, onToggle, onRemove, onAdd, onDetail }: {
   exId: string; kind?: Exercise['kind']; unit: Unit; sets: WorkoutSet[]; prs: Map<string, PrDetail[]>; burstId?: string; showRpe: boolean; onRpe: (id: string, rpe: number | undefined) => void
-  onPatch: (id: string, patch: Patch) => void; onToggle: (id: string) => void; onRemove: (id: string) => void; onAdd: () => void
+  onPatch: (id: string, patch: Patch) => void; onToggle: (id: string) => void; onRemove: (id: string) => void; onAdd: () => void; onDetail: (id: string) => void
 }) {
   const prev = useLiveQuery(() => lastSets(exId), [exId], [])
   const slot = new Map<string, number>()
@@ -224,13 +230,15 @@ function ExerciseSets({ exId, kind, unit, sets, prs, burstId, showRpe, onRpe, on
       <div className="set-head" aria-hidden="true"><span>Set</span><span>Previous</span><span>{unit}</span><span>Reps</span><span /><span /></div>
       {sets.map((s, i) => {
         const p = prev[slot.get(s.id) ?? -1]
+        const type = setTypeOf(s)
+        const noteText = setNoteText(s)
         return (
           <div key={s.id} className={`set-row${isDone(s) ? ' done' : ''}${prs.has(s.id) ? ' has-pr' : ''}${burstId === s.id ? ' pr-burst' : ''}`}>
             <button
-              className="set-no num" aria-pressed={s.isWarmup}
-              aria-label={`Set ${i + 1}${s.isWarmup ? ', warm-up' : ''}. Tap to toggle warm-up`}
-              onClick={() => onPatch(s.id, { isWarmup: !s.isWarmup })}
-            >{s.isWarmup ? 'W' : i + 1}</button>
+              className={`set-no num${type !== 'normal' ? ' marked' : ''}`}
+              aria-label={`Set ${i + 1}${type !== 'normal' ? `, ${setTypeLabel(type).toLowerCase()}` : ''}. Type, tags and note`}
+              aria-haspopup="dialog" onClick={() => onDetail(s.id)}
+            >{setTypeMark(type) || i + 1}</button>
             <button className="prev muted" disabled={!p} aria-label={p ? `Copy previous: ${toDisplay(p.weightKg, unit)}×${p.reps} ${unit}` : 'No previous'} onClick={() => p && onPatch(s.id, { weightKg: p.weightKg, reps: p.reps })}>
               {p ? `${toDisplay(p.weightKg, unit)}×${p.reps}` : '–'}
             </button>
@@ -241,6 +249,7 @@ function ExerciseSets({ exId, kind, unit, sets, prs, burstId, showRpe, onRpe, on
             </button>
             <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => onRemove(s.id)}><Glyph name="x" /></button>
             {prs.has(s.id) && <span className="pr-note">{headlinePrs(prs.get(s.id)!).map((h) => describePr(h, unit)).join(' · ')}</span>}
+            {noteText && <button className="set-note" aria-label={`Set ${i + 1} note: ${noteText}. Edit`} onClick={() => onDetail(s.id)}>{noteText}</button>}
             {showRpe && !s.isWarmup && (
               <span className="rpe-row" role="group" aria-label={`Set ${i + 1} effort (RPE)`}>
                 <span className="rpe-label" aria-hidden="true">RPE</span>

@@ -27,7 +27,7 @@ export function parseCsv(text: string): string[][] {
   return rows
 }
 
-export interface ParsedSet { exerciseName: string; weightKg: number; reps: number; isWarmup: boolean; rpe?: number }
+export interface ParsedSet { exerciseName: string; weightKg: number; reps: number; isWarmup: boolean; rpe?: number; setType?: 'drop' | 'failure'; note?: string }
 export interface ParsedWorkout {
   id: string
   name: string
@@ -118,19 +118,24 @@ export function parseWorkoutCsv(text: string, unit: Unit = 'kg'): ParseResult {
     const reps = num(get(row, 'reps'))
     if (Number.isNaN(startedAt) || !exerciseName || !(reps > 0)) { skippedRows++; continue }
 
-    let weight: number, warm: boolean, fileUnit = unit
+    let weight: number, warm: boolean, kindMark = '', fileUnit = unit
     if (hevy) {
       const lbHeader = header.includes('weight_lbs') || header.includes('weight_lb')
       if (lbHeader) fileUnit = 'lb'; else fileUnit = 'kg'
       weight = num(get(row, 'weight_kg', 'weight_lbs', 'weight_lb'))
-      warm = (get(row, 'set_type') ?? '').trim().toLowerCase() === 'warmup'
+      const t = (get(row, 'set_type') ?? '').trim().toLowerCase()
+      warm = t === 'warmup'
+      kindMark = t === 'dropset' ? 'D' : t === 'failure' ? 'F' : ''
     } else {
       const wHeader = header.find((h) => h.startsWith('weight')) ?? ''
       if (/\bkg\b/.test(wHeader)) fileUnit = 'kg'; else if (/\blbs?\b/.test(wHeader)) fileUnit = 'lb'
       weight = num(get(row, wHeader))
-      warm = (get(row, 'set order') ?? '').trim().toUpperCase() === 'W'
+      const o = (get(row, 'set order') ?? '').trim().toUpperCase()
+      warm = o === 'W'
+      kindMark = o === 'D' || o === 'F' ? o : ''
     }
     const rpe = num(get(row, 'rpe'))
+    const setNote = hevy ? '' : (get(row, 'notes') ?? '').trim()
     const name = ((hevy ? get(row, 'title') : get(row, 'workout name')) ?? '').trim()
     const endedAt = hevy ? parseDate(get(row, 'end_time') ?? '') : NaN
     flat.push({
@@ -138,7 +143,7 @@ export function parseWorkoutCsv(text: string, unit: Unit = 'kg'): ParseResult {
       endedAt: Number.isNaN(endedAt) ? undefined : endedAt,
       durationSec: hevy ? undefined : parseDuration(get(row, 'duration') ?? ''),
       notes: ((hevy ? get(row, 'description') : get(row, 'workout notes')) ?? '').trim(),
-      set: { exerciseName, weightKg: Number.isNaN(weight) ? 0 : kg(Math.abs(weight), fileUnit), reps, isWarmup: warm, ...(rpe > 0 ? { rpe } : {}) },
+      set: { exerciseName, weightKg: Number.isNaN(weight) ? 0 : kg(Math.abs(weight), fileUnit), reps, isWarmup: warm, ...(rpe > 0 ? { rpe } : {}), ...(kindMark ? { setType: kindMark === 'D' ? 'drop' as const : 'failure' as const } : {}), ...(setNote ? { note: setNote } : {}) },
     })
   }
   if (!flat.length) throw new CsvError('No readable sets found in this file.')

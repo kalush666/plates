@@ -34,6 +34,12 @@ export class PlatesDB extends Dexie {
     this.version(2).stores({ restDays: 'date', plan: 'date' })
     // v3: optional `restSec` on exercises and new settings fields (showRpe, plateKit). No index changes; rows need no rewrite.
     this.version(3).stores({})
+    // v4: sets carry `setType` (optional `note` and `tags`). Existing sets get 'warmup' or 'normal' from `isWarmup`, in the log and in the draft.
+    this.version(4).stores({}).upgrade(async (tx) => {
+      const typed = (s: { isWarmup?: boolean; setType?: string }) => { if (!s.setType) s.setType = s.isWarmup ? 'warmup' : 'normal' }
+      await tx.table('sets').toCollection().modify(typed)
+      await tx.table('draft').toCollection().modify((d: { sets?: { isWarmup?: boolean; setType?: string }[] }) => d.sets?.forEach(typed))
+    })
   }
 }
 
