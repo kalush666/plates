@@ -13,3 +13,13 @@ describe('describePr', () => {
     expect(describePr({ kind: 'repsAtWeight', before: 0, after: 12 }, 'kg')).toBe('New best: 12 reps')
   })
 })
+
+import { headlinePrs } from './prText'
+describe('headlinePrs', () => {
+  const a = { kind: 'e1rm' as const, before: 1, after: 2 }, r = { kind: 'repsAtWeight' as const, before: 0, after: 5 }
+  it('drops reps-at-weight when another record came with it, keeps it alone', () => {
+    expect(headlinePrs([a, r])).toEqual([a])
+    expect(headlinePrs([r])).toEqual([r])
+    expect(headlinePrs([])).toEqual([])
+  })
+})

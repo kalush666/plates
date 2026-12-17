@@ -6,7 +6,7 @@ import {
 } from '../domain/logger'
 import type { WorkoutSet } from '../domain/types'
 import { draftPrDetails, finishWorkout } from '../db/game'
-import { describePr } from '../domain/prText'
+import { describePr, headlinePrs } from '../domain/prText'
 import type { PrDetail } from '../domain/pr'
 import { clearDraft, getDraft, lastSeed, lastSets, saveDraft } from '../db/repo'
 import type { FinishSummary } from '../domain/game'
@@ -76,7 +76,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
     const hit = cur && isDone(cur.sets.find((s) => s.id === setId) ?? { completedAt: 0 } as WorkoutSet) ? (await draftPrDetails(cur)).get(setId) : undefined
     if (hit?.length) {
       chime()
-      setBurst({ id: setId, text: `New personal record. ${hit.map((h) => describePr(h, unit)).join('. ')}` })
+      setBurst({ id: setId, text: `New personal record. ${headlinePrs(hit).map((h) => describePr(h, unit)).join('. ')}` })
       window.setTimeout(() => setBurst((b) => (b?.id === setId ? undefined : b)), 2500)
     }
   }
@@ -240,7 +240,7 @@ function ExerciseSets({ exId, kind, unit, sets, prs, burstId, showRpe, onRpe, on
               <Glyph name="check" />
             </button>
             <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => onRemove(s.id)}><Glyph name="x" /></button>
-            {prs.has(s.id) && <span className="pr-note">{prs.get(s.id)!.map((h) => describePr(h, unit)).join(' · ')}</span>}
+            {prs.has(s.id) && <span className="pr-note">{headlinePrs(prs.get(s.id)!).map((h) => describePr(h, unit)).join(' · ')}</span>}
             {showRpe && !s.isWarmup && (
               <span className="rpe-row" role="group" aria-label={`Set ${i + 1} effort (RPE)`}>
                 <span className="rpe-label" aria-hidden="true">RPE</span>

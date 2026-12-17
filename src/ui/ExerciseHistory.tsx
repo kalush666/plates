@@ -34,7 +34,7 @@ export default function ExerciseHistory({ exerciseId, onClose }: { exerciseId: s
             <div><dt>Best volume</dt><dd className="num">{records.volume ? Math.round(w(records.volume.value)) : '–'}</dd></div>
           </dl>
           <p className="muted s">Best sets in {unit}. Warm-ups never count.</p>
-          {points.length > 0 && <Chart points={points} label={`Estimated 1RM for ${data.exercise?.name ?? 'exercise'} over time`} format={fmt} />}
+          {points.length > 1 && <Chart points={points} label={`Estimated 1RM for ${data.exercise?.name ?? 'exercise'} over time`} format={fmt} />}
           <h3 className="section">Sessions</h3>
           <ul className="list flat hist">
             {sessions.map((s) => (

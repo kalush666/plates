@@ -14,3 +14,8 @@ export function describePr(d: PrDetail, unit: Unit): string {
     }
   }
 }
+
+/** The records worth a line: reps-at-a-weight is dropped when a bigger record (1RM, heaviest, volume) was set by the same set. */
+export function headlinePrs(details: PrDetail[]): PrDetail[] {
+  return details.length > 1 ? details.filter((d) => d.kind !== 'repsAtWeight') : details
+}
