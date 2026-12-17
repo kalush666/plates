@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import hevyCsv from '../../fixtures/hevy-sample.csv?raw'
 import strongCsv from '../../fixtures/strong-sample.csv?raw'
-import { BACKUP_VERSION, BackupError, decodeBackup, encodeBackup, toStrongCsv, type BackupData } from './backup'
+import { BACKUP_VERSION, BackupError, decodeBackup, encodeBackup, slimBackup, toStrongCsv, type BackupData } from './backup'
 import { CsvError, parseCsv, parseDate, parseDuration, parseWorkoutCsv } from './csv'
 import { buildImport, findExercise, matchNames } from './importer'
 import { SEED_EXERCISES } from './seedExercises'
@@ -192,5 +192,25 @@ describe('Strong CSV export', () => {
   })
   it('exports in pounds when asked', () => {
     expect(parseCsv(toStrongCsv([w], sets, lib, 'lb'))[2][5]).toBe('220.5')
+  })
+})
+
+describe('slimBackup', () => {
+  const lib = SEED_EXERCISES.slice(0, 3)
+  const empty = { workouts: [], sets: [], templates: [], unlocks: [] }
+  it('drops untouched bundled exercises, keeps custom ones and records only the user changes', () => {
+    const custom: Exercise = { id: 'c', name: 'Mine', muscleGroups: ['abs'], equipment: 'other', kind: 'weighted', isCustom: true, aliases: [] }
+    const slim = slimBackup({ ...empty, exercises: [lib[0], { ...lib[1], restSec: 45 }, { ...lib[2], aliases: [...lib[2].aliases, 'x'] }, custom] }, lib)
+    expect(slim.exercises).toEqual([custom])
+    expect(slim.exerciseTweaks).toEqual([{ id: lib[1].id, restSec: 45 }, { id: lib[2].id, aliases: [...lib[2].aliases, 'x'] }])
+  })
+  it('keeps a bundled exercise in full when the app does not ship it or its core fields changed', () => {
+    const renamed = { ...lib[0], name: 'Renamed' }
+    const gone = { ...lib[1], id: 'fed-gone' }
+    expect(slimBackup({ ...empty, exercises: [renamed, gone] }, lib).exercises).toEqual([renamed, gone])
+  })
+  it('round trips through the file', () => {
+    const data = slimBackup({ ...empty, exercises: [{ ...lib[0], restSec: 30 }] }, lib)
+    expect(decodeBackup(encodeBackup(data, 1)).exerciseTweaks).toEqual([{ id: lib[0].id, restSec: 30 }])
   })
 })

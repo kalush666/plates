@@ -1,4 +1,5 @@
 import type { Exercise } from '../domain/types'
+import { SEED_EXERCISES } from '../domain/seedExercises'
 import { db, type PlatesDB } from './schema'
 
 interface Row { id: string; name: string; muscleGroups: string[]; equipment: string; kind: Exercise['kind']; category?: string; steps?: string[] }
@@ -36,4 +37,16 @@ export async function photoCredits(d: PlatesDB = db): Promise<Credit[]> {
   return entries
     .map(([id, i], k) => ({ exerciseId: id, name: rows[k]?.name ?? id, author: i.author, license: i.license, url: i.url }))
     .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** Every exercise the app ships (hand-written seeds and the library, with thumbnails), as a fresh install would have them. */
+export async function bundledExercises(): Promise<Exercise[]> {
+  const [{ default: rows }, { default: images }] = await Promise.all([
+    import('../data/exerciseDb.json') as Promise<{ default: Row[] }>,
+    import('../data/exerciseImages.json') as Promise<{ default: Record<string, ImageInfo> }>,
+  ])
+  const byId = new Map<string, Exercise>()
+  for (const r of rows) byId.set(r.id, { ...r, isCustom: false, aliases: [] })
+  for (const e of SEED_EXERCISES) byId.set(e.id, e)
+  return [...byId.values()].map((e) => (images[e.id] && !e.image ? { ...e, image: images[e.id].file } : e))
 }

@@ -2,12 +2,13 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import hevyCsv from '../../fixtures/hevy-sample.csv?raw'
 import strongCsv from '../../fixtures/strong-sample.csv?raw'
-import { decodeBackup, encodeBackup } from '../domain/backup'
+import { BACKUP_VERSION, decodeBackup, encodeBackup } from '../domain/backup'
 import { parseWorkoutCsv } from '../domain/csv'
 import { buildImport, matchNames } from '../domain/importer'
 import { SEED_EXERCISES } from '../domain/seedExercises'
 import { applyImport, exportBackup, markBackedUp, readAll, restoreBackup } from './importExport'
 import { loadGame } from './game'
+import { bundledExercises } from './library'
 import { PlatesDB } from './schema'
 
 let n = 0
@@ -56,6 +57,7 @@ describe('applyImport', () => {
 describe('backup / restore', () => {
   it('export -> wipe -> restore gives back identical data', async () => {
     const d = await fresh()
+    await d.exercises.bulkPut(await bundledExercises()) // a full install: seeds and library
     await applyImport(await plan(d, strongCsv, 'lb'), d)
     const text = await exportBackup(d, 5000)
     expect((await d.settings.get('main'))?.lastBackupAt).toBeUndefined() // not stamped until saved
@@ -67,6 +69,37 @@ describe('backup / restore', () => {
     const other = await fresh()
     await restoreBackup(decodeBackup(text), other)
     expect(await readAll(other)).toEqual(snapshot)
+  })
+  it('the file leaves out the bundled library but keeps custom exercises and what the user changed on a bundled one', async () => {
+    const d = await fresh()
+    await d.exercises.bulkPut(await bundledExercises())
+    const bench = (await d.exercises.get('ex-bench-press'))!
+    await d.exercises.update(bench.id, { restSec: 150, aliases: [...bench.aliases, 'flat press'] })
+    await d.exercises.add({ id: 'custom-1', name: 'Zercher squat', muscleGroups: ['quads'], equipment: 'barbell', kind: 'weighted', isCustom: true, aliases: [] })
+    const total = await d.exercises.count()
+    expect(total).toBeGreaterThan(900)
+    const text = await exportBackup(d, 1)
+    const file = JSON.parse(text)
+    expect(file.version).toBe(BACKUP_VERSION)
+    expect(file.exercises.map((e: { id: string }) => e.id)).toEqual(['custom-1'])
+    expect(file.exerciseTweaks).toEqual([{ id: 'ex-bench-press', restSec: 150, aliases: [...bench.aliases, 'flat press'] }])
+    expect(text.length).toBeLessThan(5000) // was the whole library, close to a megabyte
+
+    const other = await fresh()
+    await restoreBackup(decodeBackup(text), other)
+    expect(await other.exercises.count()).toBe(total)
+    expect(await other.exercises.get('ex-bench-press')).toMatchObject({ restSec: 150, aliases: bench.aliases.concat('flat press') })
+    expect((await other.exercises.get('custom-1'))?.name).toBe('Zercher squat')
+    const { settings: _a, ...a } = await readAll(other), { settings: _b, ...b } = await readAll(d)
+    expect(a).toEqual(b)
+  })
+  it('a bundled exercise whose core fields differ, or that the app no longer ships, stays in the file in full', async () => {
+    const d = await fresh()
+    await d.exercises.bulkPut(await bundledExercises())
+    await d.exercises.update('ex-bench-press', { name: 'My bench' })
+    await d.exercises.add({ id: 'fed-gone-from-app', name: 'Old library move', muscleGroups: ['chest'], equipment: 'cable', kind: 'weighted', isCustom: false, aliases: [] })
+    const ids = JSON.parse(await exportBackup(d, 1)).exercises.map((e: { id: string }) => e.id).sort()
+    expect(ids).toEqual(['ex-bench-press', 'fed-gone-from-app'])
   })
   it('restore replaces existing data and returns the previous state for undo', async () => {
     const d = await fresh()
@@ -83,5 +116,45 @@ describe('backup / restore', () => {
     await d.draft.put({ id: 'current', workout: { id: 'x', startedAt: 1, endedAt: 0, name: 'W', notes: '', source: 'app' }, sets: [] })
     await restoreBackup(decodeBackup(encodeBackup(await readAll(d), 1)), d)
     expect(await d.draft.count()).toBe(1)
+  })
+})
+
+describe('restoring files from older versions', () => {
+  const ex = { id: 'ex-bench-press', name: 'Bench press', muscleGroups: ['chest'], equipment: 'barbell', kind: 'weighted', isCustom: false, aliases: [] }
+  const w = { id: 'w1', startedAt: 1_700_000_000_000, endedAt: 1_700_003_600_000, name: 'Push', notes: '', source: 'app' }
+  const set = (id: string, extra = {}) => ({ id, workoutId: 'w1', exerciseId: 'ex-bench-press', order: 0, weightKg: 60, reps: 5, isWarmup: false, completedAt: 1_700_000_100_000, ...extra })
+  const file = (version: number, extra: Record<string, unknown> = {}, sets = version >= 4 ? [set('s1', { setType: 'normal' }), set('s2', { isWarmup: true, setType: 'warmup' })] : [set('s1'), set('s2', { isWarmup: true })]) =>
+    JSON.stringify({ app: 'plates', version, exportedAt: 1, exercises: [ex], workouts: [w], sets, templates: [], unlocks: [], ...extra })
+
+  it.each([
+    ['v1 (no rest days, no set types)', file(1)],
+    ['v2 (rest days and plans)', file(2, { restDays: [{ date: '2026-01-02' }], plans: [{ date: '2026-01-03', templateId: null }] })],
+    ['v5 (set types, notes, supersets, full exercise list)', file(5, { settings: { unit: 'lb', weeklyGoal: 4, restDefaultSec: 90 } }, [set('s1', { setType: 'drop', note: 'ok', groupId: 'g' }), set('s2', { isWarmup: true, setType: 'warmup' })])],
+    ['v6 (body log)', file(6, { body: [{ date: '2026-01-04', weightKg: 80 }] })],
+  ])('%s', async (_n, text) => {
+    const d = await fresh()
+    await d.exercises.bulkPut(await bundledExercises())
+    await restoreBackup(decodeBackup(text), d)
+    expect(await d.workouts.count()).toBe(1)
+    const sets = await d.sets.toArray()
+    expect(sets.map((s) => s.id).sort()).toEqual(['s1', 's2'])
+    // every set has a type, also in files from before set types
+    expect(sets.every((s) => s.setType !== undefined)).toBe(true)
+    expect(sets.find((s) => s.id === 's2')?.setType).toBe('warmup')
+    expect((await d.exercises.get('ex-bench-press'))?.name).toBe('Bench press')
+    expect(await d.exercises.count()).toBeGreaterThan(900) // the library is back, whatever the file carried
+  })
+  it('v5 content survives untouched, v2 restore keeps rest days and plans, v6 keeps the body log', async () => {
+    const d = await fresh()
+    await restoreBackup(decodeBackup(file(5, {}, [set('s1', { setType: 'drop', note: 'ok', tags: ['Hard'], groupId: 'g' })])), d)
+    expect(await d.sets.get('s1')).toMatchObject({ setType: 'drop', note: 'ok', tags: ['Hard'], groupId: 'g' })
+    await restoreBackup(decodeBackup(file(2, { restDays: [{ date: '2026-01-02' }], plans: [{ date: '2026-01-03', templateId: null }] })), d)
+    expect(await d.restDays.count()).toBe(1)
+    expect(await d.plan.count()).toBe(1)
+    await restoreBackup(decodeBackup(file(6, { body: [{ date: '2026-01-04', weightKg: 80 }] })), d)
+    expect((await d.body.toArray())[0]).toMatchObject({ date: '2026-01-04', weightKg: 80 })
+  })
+  it('a damaged tweak list is rejected', () => {
+    expect(() => decodeBackup(file(7, { exerciseTweaks: [{ id: 'x', restSec: 'long' }] }))).toThrow(/exerciseTweaks/)
   })
 })

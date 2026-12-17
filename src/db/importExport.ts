@@ -1,9 +1,10 @@
 import { ACHIEVEMENTS } from '../domain/achievements'
-import { encodeBackup, type BackupData } from '../domain/backup'
+import { encodeBackup, slimBackup, type BackupData } from '../domain/backup'
 import { normalize } from '../domain/exercises'
 import type { ImportPlan } from '../domain/importer'
 import { loadGame } from './game'
 import { medalsEarned } from '../domain/quests'
+import { bundledExercises } from './library'
 import { loadQuests } from './quests'
 import { db, getSettings, type PlatesDB } from './schema'
 
@@ -20,7 +21,8 @@ export async function readAll(d: PlatesDB = db): Promise<BackupData> {
 
 /** Backup file text. The file carries `now` as its last-backup time; call `markBackedUp` once the user actually saved it. */
 export async function exportBackup(d: PlatesDB = db, now = Date.now()): Promise<string> {
-  const data = await readAll(d)
+  // The bundled library (900 exercises, most of the file) is not written: restore re-adds it.
+  const data = slimBackup(await readAll(d), await bundledExercises())
   return encodeBackup({ ...data, settings: { ...(data.settings ?? (await getSettings(d))), lastBackupAt: now } }, now)
 }
 
@@ -34,10 +36,19 @@ export async function markBackedUp(d: PlatesDB = db, now = Date.now()): Promise<
  * Returns what was there before, so the caller can offer Undo.
  */
 export async function restoreBackup(data: BackupData, d: PlatesDB = db): Promise<BackupData> {
+  // Loaded before the transaction: a dynamic import inside it would let IndexedDB close the transaction.
+  const bundled = await bundledExercises()
   return d.transaction('rw', ALL(d), async () => {
     const previous = await readAll(d)
     await Promise.all(ALL(d).map((t) => t.clear()))
     await d.exercises.bulkPut(data.exercises)
+    // Slim files leave the bundled exercises out (old full files carry them): add what is missing, then the user's tweaks.
+    const have = new Set(data.exercises.map((e) => e.id))
+    await d.exercises.bulkPut(bundled.filter((e) => !have.has(e.id)))
+    for (const t of data.exerciseTweaks ?? []) {
+      const { id, ...changes } = t
+      await d.exercises.update(id, changes)
+    }
     await d.workouts.bulkPut(data.workouts)
     await d.sets.bulkPut(data.sets)
     await d.templates.bulkPut(data.templates)

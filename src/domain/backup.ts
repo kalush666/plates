@@ -2,9 +2,17 @@ import type { BodyEntry, Exercise, Plan, RestDay, Settings, Template, Unlock, Wo
 import { setNoteText, setTypeOf, strongOrderMark } from './setTypes'
 import { toDisplay } from './units'
 
-/** 3: exercises may carry `restSec`; settings may carry `showRpe` and `plateKit`. 4: sets may carry `setType`, `note`, `tags`. 5: sets and routine entries may carry `groupId` (supersets). 6: optional `body` log. Older files still restore. */
-export const BACKUP_VERSION = 5
+/**
+ * 3: exercises may carry `restSec`; settings may carry `showRpe` and `plateKit`. 4: sets may carry `setType`, `note`, `tags`.
+ * 5: sets and routine entries may carry `groupId` (supersets). 6: optional `body` log.
+ * 7: slim files: `exercises` holds only custom exercises (and bundled ones the app cannot rebuild); the bundled library is
+ * re-added on restore and `exerciseTweaks` carries what the user changed on it. Older files (full exercise list) still restore.
+ */
+export const BACKUP_VERSION = 7
 export class BackupError extends Error {}
+
+/** What the user changed on a bundled exercise (its own rest time, extra aliases). Everything else comes from the app. */
+export interface ExerciseTweak { id: string; restSec?: number; aliases?: string[] }
 
 export interface BackupData {
   exercises: Exercise[]
@@ -18,6 +26,31 @@ export interface BackupData {
   plans?: Plan[]
   /** Added in backup version 6. */
   body?: BodyEntry[]
+  /** Added in backup version 7. */
+  exerciseTweaks?: ExerciseTweak[]
+}
+
+const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
+const sameFields = (e: Exercise, b: Exercise) =>
+  e.name === b.name && e.equipment === b.equipment && e.kind === b.kind && e.category === b.category && sameList(e.muscleGroups, b.muscleGroups)
+
+/**
+ * Slim form for the file: custom exercises in full, bundled ones (`bundled`, what the app ships) only as tweaks.
+ * A non-custom exercise the app no longer ships, or one whose core fields differ, stays in full so no history loses its name.
+ */
+export function slimBackup(data: BackupData, bundled: Exercise[]): BackupData {
+  const lib = new Map(bundled.map((b) => [b.id, b]))
+  const exercises: Exercise[] = []
+  const exerciseTweaks: ExerciseTweak[] = []
+  for (const e of data.exercises) {
+    const b = e.isCustom ? undefined : lib.get(e.id)
+    if (!b || !sameFields(e, b)) { exercises.push(e); continue }
+    const tweak: ExerciseTweak = { id: e.id }
+    if (e.restSec !== undefined && e.restSec !== b.restSec) tweak.restSec = e.restSec
+    if (!sameList(e.aliases, b.aliases)) tweak.aliases = e.aliases
+    if (tweak.restSec !== undefined || tweak.aliases) exerciseTweaks.push(tweak)
+  }
+  return { ...data, exercises, exerciseTweaks }
 }
 
 export function encodeBackup(data: BackupData, now: number): string {
@@ -45,6 +78,7 @@ export function decodeBackup(text: string): BackupData {
   if ((o.version as number) < 1) throw new BackupError('That file is not a Plates backup.')
 
   list(o, 'exercises', (e) => str(e.id) && str(e.name) && KINDS.includes(e.kind as string) && Array.isArray(e.muscleGroups) && Array.isArray(e.aliases) && (e.restSec === undefined || nbr(e.restSec)))
+  if (o.exerciseTweaks !== undefined) list(o, 'exerciseTweaks', (t) => str(t.id) && (t.restSec === undefined || nbr(t.restSec)) && (t.aliases === undefined || (Array.isArray(t.aliases) && t.aliases.every(str))))
   list(o, 'workouts', (w) => str(w.id) && nbr(w.startedAt) && nbr(w.endedAt) && str(w.name))
   list(o, 'sets', (s) => str(s.id) && str(s.workoutId) && str(s.exerciseId) && nbr(s.weightKg) && nbr(s.reps) && typeof s.isWarmup === 'boolean' && nbr(s.completedAt) && nbr(s.order) && (s.setType === undefined || SET_TYPE_IDS.includes(s.setType as string)) && (s.note === undefined || str(s.note)) && (s.tags === undefined || (Array.isArray(s.tags) && s.tags.every(str))) && (s.groupId === undefined || str(s.groupId)))
   list(o, 'templates', (t) => str(t.id) && Array.isArray(t.exercises) && t.exercises.every((e) => isObj(e) && (e.groupId === undefined || str(e.groupId))))
@@ -57,8 +91,10 @@ export function decodeBackup(text: string): BackupData {
   const wIds = new Set((o.workouts as Workout[]).map((w) => w.id))
   if (!(o.sets as WorkoutSet[]).every((s) => wIds.has(s.workoutId))) throw new BackupError('The backup is damaged (sets without a workout).')
 
-  const { exercises, workouts, sets, templates, unlocks, settings, restDays, plans, body } = o as unknown as BackupData
-  return { exercises, workouts, sets, templates, unlocks, ...(settings ? { settings } : {}), ...(restDays ? { restDays } : {}), ...(plans ? { plans } : {}), ...(body ? { body } : {}) }
+  const { exercises, workouts, sets, templates, unlocks, settings, restDays, plans, body, exerciseTweaks } = o as unknown as BackupData
+  // Files from before set types: derive the type from the warm-up flag, so every set has one.
+  const filled = (o.version as number) < 4 ? sets.map((s) => (s.setType ? s : { ...s, setType: s.isWarmup ? 'warmup' as const : 'normal' as const })) : sets
+  return { exercises, workouts, sets: filled, templates, unlocks, ...(settings ? { settings } : {}), ...(restDays ? { restDays } : {}), ...(plans ? { plans } : {}), ...(body ? { body } : {}), ...(exerciseTweaks ? { exerciseTweaks } : {}) }
 }
 
 // --- Strong-format CSV export -------------------------------------------------------------------
