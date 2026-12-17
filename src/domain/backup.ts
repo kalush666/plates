@@ -1,8 +1,8 @@
-import type { Exercise, Plan, RestDay, Settings, Template, Unlock, Workout, WorkoutSet } from './types'
+import type { BodyEntry, Exercise, Plan, RestDay, Settings, Template, Unlock, Workout, WorkoutSet } from './types'
 import { setNoteText, setTypeOf, strongOrderMark } from './setTypes'
 import { toDisplay } from './units'
 
-/** 3: exercises may carry `restSec`; settings may carry `showRpe` and `plateKit`. 4: sets may carry `setType`, `note`, `tags`. 5: sets and routine entries may carry `groupId` (supersets). Older files still restore. */
+/** 3: exercises may carry `restSec`; settings may carry `showRpe` and `plateKit`. 4: sets may carry `setType`, `note`, `tags`. 5: sets and routine entries may carry `groupId` (supersets). 6: optional `body` log. Older files still restore. */
 export const BACKUP_VERSION = 5
 export class BackupError extends Error {}
 
@@ -16,6 +16,8 @@ export interface BackupData {
   /** Added in backup version 2. */
   restDays?: RestDay[]
   plans?: Plan[]
+  /** Added in backup version 6. */
+  body?: BodyEntry[]
 }
 
 export function encodeBackup(data: BackupData, now: number): string {
@@ -26,6 +28,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const str = (v: unknown) => typeof v === 'string'
 const nbr = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
 const KINDS = ['weighted', 'bodyweight', 'assisted']
+const BODY_KEYS = ['weightKg', 'waistCm', 'chestCm', 'hipsCm', 'armCm', 'thighCm']
 const SET_TYPE_IDS = ['normal', 'warmup', 'drop', 'failure']
 
 function list(o: Record<string, unknown>, key: string, ok: (r: Record<string, unknown>) => boolean): void {
@@ -50,11 +53,12 @@ export function decodeBackup(text: string): BackupData {
     throw new BackupError('The backup is damaged (settings).')
   }
   for (const key of ['restDays', 'plans']) if (o[key] !== undefined) list(o, key, (r) => str(r.date))
+  if (o.body !== undefined) list(o, 'body', (r) => str(r.date) && BODY_KEYS.every((k) => r[k] === undefined || nbr(r[k])))
   const wIds = new Set((o.workouts as Workout[]).map((w) => w.id))
   if (!(o.sets as WorkoutSet[]).every((s) => wIds.has(s.workoutId))) throw new BackupError('The backup is damaged (sets without a workout).')
 
-  const { exercises, workouts, sets, templates, unlocks, settings, restDays, plans } = o as unknown as BackupData
-  return { exercises, workouts, sets, templates, unlocks, ...(settings ? { settings } : {}), ...(restDays ? { restDays } : {}), ...(plans ? { plans } : {}) }
+  const { exercises, workouts, sets, templates, unlocks, settings, restDays, plans, body } = o as unknown as BackupData
+  return { exercises, workouts, sets, templates, unlocks, ...(settings ? { settings } : {}), ...(restDays ? { restDays } : {}), ...(plans ? { plans } : {}), ...(body ? { body } : {}) }
 }
 
 // --- Strong-format CSV export -------------------------------------------------------------------

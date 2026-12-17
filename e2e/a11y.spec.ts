@@ -73,7 +73,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await tab('Workouts'); await screen(page, 'Workouts (empty)')
     await tab('Progress'); await screen(page, 'Progress (empty)')
     await tab('You'); await screen(page, 'You')
-    for (const n of ['Achievements', 'Streak calendar', 'Weekly recap', 'Settings', 'Data', 'Credits']) {
+    for (const n of ['Achievements', 'Streak calendar', 'Weekly recap', 'Body', 'Settings', 'Data', 'Credits']) {
       await page.getByRole('button', { name: n }).click(); await screen(page, n)
       await page.getByRole('button', { name: 'Back to You' }).click()
     }
@@ -230,7 +230,7 @@ test('320px wide with 200% text: nothing scrolls sideways or is cut off', async 
   await overflow('Workouts with routines')
   await tab('Progress'); await overflow('Progress')
   await tab('You'); await overflow('You')
-  for (const n of ['Streak calendar', 'Weekly recap', 'Settings', 'Data', 'Credits']) {
+  for (const n of ['Streak calendar', 'Weekly recap', 'Body', 'Settings', 'Data', 'Credits']) {
     await page.getByRole('button', { name: n }).click(); await overflow(n)
     await page.getByRole('button', { name: 'Back to You' }).click()
   }
@@ -348,5 +348,25 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: /^Superset .* with/ }).click()
     await expect(page.locator('.ex-card.grouped')).toHaveCount(2)
     await screen(page, 'Routine editor with a superset')
+  })
+}
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`body log with a trend and the log sheet pass the checks (${scheme})`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/')
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'You' }).click()
+    await page.getByRole('button', { name: 'Body' }).click()
+    for (const [d, w] of [['2026-01-01', '85'], ['2026-02-01', '83']]) {
+      await page.getByRole('button', { name: 'Log today' }).click()
+      await page.getByRole('dialog').getByLabel('Date').fill(d)
+      await page.getByRole('dialog').getByLabel('Weight (kg)').fill(w)
+      if (d === '2026-02-01') await screen(page, 'Body log sheet')
+      await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+    await expect(page.getByRole('img', { name: 'Weight over time' })).toBeVisible()
+    await screen(page, 'Body with a trend')
   })
 }

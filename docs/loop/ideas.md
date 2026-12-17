@@ -65,7 +65,7 @@ STATUS: DONE (commit 1f7983c)
 - Effort: S to M. Risks: no push notifications in an installable iOS PWA when closed (Web Push needs a server, which the project forbids), so reminders are in-app only.
 
 ## 11. Body weight and measurements log (optional photos)
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: PARTIAL (weight and measurements shipped, commit PENDING; photos not built: Blobs cannot go into the JSON backup and would silently be lost on restore, iOS may evict IndexedDB)
 - Why: JEFIT and Fitbod track body weight, and `settings.bodyweightKg` already feeds assisted lifts and bodyweight-ratio achievements; a log makes that value live and shows a trend chart.
 - Changes: domain: `BodyEntry {date, weightKg, waist?, chest?, ...}` and a trend selector. db: new table (Dexie v3), included in backup (optional field). ui: Progress or You sub-screen, chart via existing `Chart.tsx`. Photos: stored as Blobs in IndexedDB, only if the owner wants them.
 - Effort: M (L with photos). Risks: photos grow storage and backup JSON size (need separate zip or skip photos in JSON); iOS may evict IndexedDB if `persist()` is denied.

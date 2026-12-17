@@ -5,15 +5,15 @@ import type { ImportPlan } from '../domain/importer'
 import { loadGame } from './game'
 import { db, getSettings, type PlatesDB } from './schema'
 
-const ALL = (d: PlatesDB) => [d.exercises, d.workouts, d.sets, d.templates, d.settings, d.unlocks, d.restDays, d.plan]
+const ALL = (d: PlatesDB) => [d.exercises, d.workouts, d.sets, d.templates, d.settings, d.unlocks, d.restDays, d.plan, d.body]
 
 export async function readAll(d: PlatesDB = db): Promise<BackupData> {
-  const [exercises, workouts, sets, templates, unlocks, settings, restDays, plans] = await Promise.all([
+  const [exercises, workouts, sets, templates, unlocks, settings, restDays, plans, body] = await Promise.all([
     d.exercises.toArray(), d.workouts.toArray(), d.sets.toArray(), d.templates.toArray(), d.unlocks.toArray(), d.settings.get('main'),
-    d.restDays.toArray(), d.plan.toArray(),
+    d.restDays.toArray(), d.plan.toArray(), d.body.toArray(),
   ])
   const { id: _id, ...rest } = settings ?? { id: 'main' as const }
-  return { exercises, workouts, sets, templates, unlocks, restDays, plans, ...(settings ? { settings: rest as BackupData['settings'] } : {}) }
+  return { exercises, workouts, sets, templates, unlocks, restDays, plans, body, ...(settings ? { settings: rest as BackupData['settings'] } : {}) }
 }
 
 /** Backup file text. Records the time so the app knows when you last backed up. */
@@ -38,6 +38,7 @@ export async function restoreBackup(data: BackupData, d: PlatesDB = db): Promise
     await d.unlocks.bulkPut(data.unlocks)
     await d.restDays.bulkPut(data.restDays ?? [])
     await d.plan.bulkPut(data.plans ?? [])
+    await d.body.bulkPut(data.body ?? [])
     if (data.settings) await d.settings.put({ ...data.settings, id: 'main' })
     return previous
   })

@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { DraftWorkout } from '../domain/logger'
-import type { Exercise, Plan, RestDay, Settings, Template, Unlock, Workout, WorkoutSet } from '../domain/types'
+import type { BodyEntry, Exercise, Plan, RestDay, Settings, Template, Unlock, Workout, WorkoutSet } from '../domain/types'
 
 /** Single-row table holding the in-progress workout so it survives reloads. */
 export interface Draft extends DraftWorkout {
@@ -19,6 +19,7 @@ export class PlatesDB extends Dexie {
   draft!: EntityTable<Draft, 'id'>
   restDays!: EntityTable<RestDay, 'date'>
   plan!: EntityTable<Plan, 'date'>
+  body!: EntityTable<BodyEntry, 'date'>
 
   constructor(name = 'plates') {
     super(name)
@@ -42,6 +43,8 @@ export class PlatesDB extends Dexie {
     })
     // v5: optional `groupId` on sets and routine entries (supersets and circuits). No index change; rows need no rewrite.
     this.version(5).stores({})
+    // v6: `body` table, one row per day (weight and measurements). Starts empty; no rewrite of old rows.
+    this.version(6).stores({ body: 'date' })
   }
 }
 

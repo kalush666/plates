@@ -42,7 +42,7 @@ describe('schema v3 migration', () => {
     await saveSettings({ showRpe: true, plateKit: { kg: { bar: 15, plates: [10, 5] } } }, d)
     expect((await d.exercises.get('bench'))?.restSec).toBe(120)
     expect((await getSettings(d)).showRpe).toBe(true)
-    expect(d.verno).toBe(5)
+    expect(d.verno).toBe(6)
   })
 })
 
@@ -63,7 +63,7 @@ describe('schema v4 migration', () => {
     expect((await d.sets.get('a'))).toMatchObject({ isWarmup: true, setType: 'warmup', weightKg: 60 })
     expect((await d.sets.get('b'))).toMatchObject({ isWarmup: false, setType: 'normal' })
     expect((await d.draft.get('current'))!.sets.map((s) => s.setType)).toEqual(['warmup', 'normal'])
-    expect(d.verno).toBe(5)
+    expect(d.verno).toBe(6)
   })
 })
 
@@ -102,7 +102,7 @@ describe('supersets in the database', () => {
     old.close()
     const d = new PlatesDB('mig-v4')
     expect((await d.templates.get('t'))?.exercises[0]).toEqual({ exerciseId: 'bench', targetSets: 3, targetReps: 8 })
-    expect(d.verno).toBe(5)
+    expect(d.verno).toBe(6)
     await d.templates.put({ id: 't2', name: 'Pair', exercises: [{ exerciseId: 'bench', targetSets: 3, targetReps: 8, groupId: 'g' }, { exerciseId: 'row', targetSets: 3, targetReps: 8, groupId: 'g' }] })
     await d.workouts.put({ id: 'w', startedAt: 1, endedAt: 2, name: 'W', notes: '', source: 'app' })
     await d.sets.put({ id: 's', workoutId: 'w', exerciseId: 'bench', order: 0, weightKg: 60, reps: 5, isWarmup: false, completedAt: 3, groupId: 'g' })

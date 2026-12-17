@@ -790,3 +790,7 @@ label.row.static.setting {
 .bridge { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; background: none; border: 0; color: var(--link); font: 700 0.875rem var(--font-body); text-align: left; }
 .bridge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bridge.on { color: var(--muted); font-weight: 400; }
+
+/* body log */
+.stats.two { grid-template-columns: repeat(2, 1fr); }
+.stats dd .unit { font: 400 0.875rem var(--font-body); color: var(--muted); }

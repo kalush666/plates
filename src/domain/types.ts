@@ -85,6 +85,17 @@ export interface Plan {
   templateId: string | null // null = rest/none for that date
 }
 
+/** One day in the body log. Weight in kg, measurements in cm (display converts). Any field may be missing. */
+export interface BodyEntry {
+  date: string // YYYY-MM-DD, local; one entry per day
+  weightKg?: number
+  waistCm?: number
+  chestCm?: number
+  hipsCm?: number
+  armCm?: number
+  thighCm?: number
+}
+
 export interface Unlock {
   achievementId: string
   unlockedAt: number

@@ -51,7 +51,7 @@ export function Settings({ settings }: { settings: SettingsData }) {
           </div>
         </div></li>
         <li><label className="row static setting">
-          <span className="stack"><span className="t">Bodyweight ({unit})</span><span className="muted s">For bodyweight and assisted lifts</span></span>
+          <span className="stack"><span className="t">Bodyweight ({unit})</span><span className="muted s">For bodyweight lifts. Follows your newest Body entry</span></span>
           <SettingNumber
             label={`Bodyweight (${unit})`} value={settings.bodyweightKg === undefined ? undefined : toDisplay(settings.bodyweightKg, unit)}
             min={toDisplay(20, unit)} max={toDisplay(400, unit)} step={0.1}

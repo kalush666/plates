@@ -11,3 +11,9 @@ export const toKg = (v: number, unit: Unit) => (unit === 'kg' ? v : Math.round(f
 
 /** "62.5 kg" / "135 lb" from stored kg. */
 export const fmtWeight = (kg: number, unit: Unit) => `${toDisplay(kg, unit)} ${unit}`
+
+const IN_PER_CM = 0.393701
+/** Body measurements are stored in cm and shown in cm (kg users) or inches (lb users). */
+export const lengthUnit = (unit: Unit) => (unit === 'kg' ? 'cm' : 'in')
+export const cmToDisplay = (cm: number, unit: Unit) => Math.round((unit === 'kg' ? cm : cm * IN_PER_CM) * 10) / 10
+export const displayToCm = (v: number, unit: Unit) => (unit === 'kg' ? v : Math.round((v / IN_PER_CM) * 100) / 100)
