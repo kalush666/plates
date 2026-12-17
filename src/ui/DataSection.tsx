@@ -30,14 +30,21 @@ export function DataSection({ onImport }: { onImport: (csv: string) => void }) {
     }
   }
 
+  const items: [string, string, string, () => void][] = [
+    ['Import from Strong or Hevy', 'Add workouts from a CSV export', 'CSV', importCsv],
+    ['Export backup', 'Everything, as a JSON file', 'JSON', backup],
+    ['Restore backup', 'Replaces all data on this device', 'JSON', restore],
+    ['Export workouts', 'Your log, as a Strong CSV file', 'CSV', csv],
+  ]
   return (
     <>
-      <h2 className="section">Data</h2>
-      <ul className="list">
-        <li><button className="row" onClick={importCsv}><span>Import from Strong or Hevy</span><span className="muted">CSV</span></button></li>
-        <li><button className="row" onClick={backup}><span>Export backup</span><span className="muted">JSON</span></button></li>
-        <li><button className="row" onClick={restore}><span>Restore backup</span><span className="muted">Replaces all data</span></button></li>
-        <li><button className="row" onClick={csv}><span>Export workouts</span><span className="muted">Strong CSV</span></button></li>
+      <ul className="list flat">
+        {items.map(([title, sub, kind, run]) => (
+          <li key={title}><button className="row" onClick={run}>
+            <span className="stack"><span className="t">{title}</span><span className="muted s">{sub}</span></span>
+            <span className="tag">{kind}</span>
+          </button></li>
+        ))}
       </ul>
       {msg && <p role="status" className="muted">{msg}</p>}
     </>

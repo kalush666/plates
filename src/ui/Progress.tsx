@@ -5,6 +5,7 @@ import { exerciseSeries, seriesStats, weeklyCounts, type Metric } from '../domai
 import { toDisplay } from '../domain/units'
 import { Chart } from './Chart'
 import { Icon } from './icons'
+import { Select } from './Select'
 
 const METRICS: { id: Metric; label: string }[] = [
   { id: 'e1rm', label: 'Est. 1RM' }, { id: 'heaviest', label: 'Heaviest' }, { id: 'volume', label: 'Volume' },
@@ -35,9 +36,10 @@ export function Progress() {
   if (!data.workouts.length) return (
     <>
       <h1>Progress</h1>
-      <section className="card empty-card" aria-label="No data yet">
+      <section className="empty-state" aria-label="No data yet">
         <Icon name="progress" size={32} />
-        <div><h2>Nothing to chart yet</h2><p>Finish a workout and your weekly count and lifts show up here.</p></div>
+        <p className="num">Nothing to chart yet</p>
+        <p className="muted">Finish a workout and your weekly count and lifts show up here.</p>
       </section>
     </>
   )
@@ -51,9 +53,9 @@ export function Progress() {
       <p className="muted">Goal: {data.settings.weeklyGoal} a week</p>
 
       <h2 className="section">Exercise</h2>
-      <select className="search select" aria-label="Exercise" value={exercise?.id ?? ''} onChange={(e) => setPicked(e.target.value)}>
+      <Select className="block" aria-label="Exercise" value={exercise?.id ?? ''} onChange={(e) => setPicked(e.target.value)}>
         {data.logged.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-      </select>
+      </Select>
       <div className="chips" role="group" aria-label="Metric">
         {METRICS.map((m) => <button key={m.id} className="chip" aria-pressed={m.id === metric} onClick={() => setMetric(m.id)}>{m.label}</button>)}
       </div>
@@ -68,9 +70,10 @@ export function Progress() {
           <p className="muted">{metricLabel} in {unit}, one point per workout. {points.length} {points.length === 1 ? 'workout' : 'workouts'}.</p>
         </>
       ) : (
-        <section className="card empty-card" aria-label="No weighted sets">
+        <section className="empty-state" aria-label="No weighted sets">
           <Icon name="progress" size={32} />
-          <div><h2>No weighted sets yet</h2><p>Log this exercise with a weight and its chart appears here.</p></div>
+          <p className="num">No weighted sets yet</p>
+          <p className="muted">Log this exercise with a weight and its chart appears here.</p>
         </section>
       )}
     </>

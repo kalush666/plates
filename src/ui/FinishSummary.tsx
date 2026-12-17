@@ -7,6 +7,7 @@ import type { PrKind } from '../domain/types'
 import { db, getSettings } from '../db/schema'
 import { toDisplay } from '../domain/units'
 import { Barbell } from './Barbell'
+import { Icon } from './icons'
 
 const KIND_LABEL: Record<PrKind, string> = { e1rm: 'Estimated 1RM', heaviest: 'Heaviest weight', repsAtWeight: 'Most reps at this weight', workoutVolume: 'Best workout volume' }
 
@@ -24,7 +25,7 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
     <div className="app">
       <main className="screen">
         <h1>Workout saved</h1>
-        <div className="card hero-xp"><span className="num">+{summary.xp}</span><span className="muted">XP earned</span></div>
+        <div className="hero"><span className="num">+{summary.xp}</span><span className="muted">XP earned</span></div>
         {totals && (
           <dl className="stats" aria-label="Workout totals">
             <div><dt>Time</dt><dd className="num">{totals.mins > 0 ? `${totals.mins} min` : '–'}</dd></div>
@@ -41,11 +42,12 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
         {summary.prs.length > 0 && (
           <section>
             <h2 className="section">Records</h2>
-            <ul className="list">
+            <ul className="list flat">
               {summary.prs.map((p, i) => (
                 <li key={i} className="row static">
-                  <span>{names.get(p.exerciseId) ?? 'Exercise'}</span>
-                  <span className="muted">{p.kinds === 'volume' ? 'Best workout volume' : p.kinds.map((k) => KIND_LABEL[k]).join(', ')}</span>
+                  <span className="stack"><span className="t">{names.get(p.exerciseId) ?? 'Exercise'}</span>
+                    <span className="muted s">{p.kinds === 'volume' ? 'Best workout volume' : p.kinds.map((k) => KIND_LABEL[k]).join(', ')}</span></span>
+                  <span className="pr-pill">PR</span>
                 </li>
               ))}
             </ul>
@@ -54,18 +56,18 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
         {summary.unlocked.length > 0 && (
           <section>
             <h2 className="section">Unlocked</h2>
-            <ul className="list">
+            <ul className="list flat">
               {summary.unlocked.map((id) => {
                 const a = ACHIEVEMENTS.find((x) => x.id === id)!
-                return <li key={id} className="row static"><span>{a.name}</span><span className="muted">{a.description}</span></li>
+                return <li key={id} className="row static"><Icon name="trophy" size={24} /><span className="stack grow"><span className="t">{a.name}</span><span className="muted s">{a.description}</span></span></li>
               })}
             </ul>
           </section>
         )}
       </main>
       <footer className="actions">
-        <button className="btn tonal pill" disabled={saved} onClick={async () => setSaved(!!(await saveWorkoutAsRoutine(summary.workoutId)))}>{saved ? 'Saved as routine' : 'Save as routine'}</button>
-        <button className="btn pill" onClick={onClose}>Done</button>
+        <button className="pill grow" disabled={saved} onClick={async () => setSaved(!!(await saveWorkoutAsRoutine(summary.workoutId)))}>{saved ? 'Saved as routine' : 'Save as routine'}</button>
+        <button className="pill primary grow" onClick={onClose}>Done</button>
       </footer>
     </div>
   )

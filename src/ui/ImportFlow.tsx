@@ -6,6 +6,8 @@ import { buildImport, matchNames, type Resolution } from '../domain/importer'
 import { applyImport, type WelcomeBack } from '../db/importExport'
 import { createRoutinesFromWorkouts } from '../db/routines'
 import { db, getSettings } from '../db/schema'
+import { Select } from './Select'
+import { Icon } from './icons'
 
 const day = (t: number) => new Date(t).toLocaleDateString()
 
@@ -40,7 +42,7 @@ export function ImportFlow({ text, onClose }: { text: string; onClose: () => voi
   )
 
   if (welcome) return <Welcome w={welcome} workoutIds={importedIds} onClose={onClose} />
-  if (error) return (<><h1>Import</h1><p role="alert" className="error">{error}</p><button className="btn" onClick={onClose}>Back</button></>)
+  if (error) return (<><h1>Import</h1><p role="alert" className="error">{error}</p><button className="pill" onClick={onClose}>Back</button></>)
   if (!result || !lib || !plan) return null
 
   const unknown = matches.filter((m) => !m.exerciseId)
@@ -73,22 +75,22 @@ export function ImportFlow({ text, onClose }: { text: string; onClose: () => voi
           {unknown.map((m) => (
             <label key={m.key} className="field">
               <span>{m.name} <span className="muted">· {m.sets} {m.sets === 1 ? 'set' : 'sets'}</span></span>
-              <select className="search select" value={choices[m.key] ?? 'create'} onChange={(e) => setChoices({ ...choices, [m.key]: e.target.value })}>
+              <Select className="block" value={choices[m.key] ?? 'create'} onChange={(e) => setChoices({ ...choices, [m.key]: e.target.value })}>
                 <option value="create">Add as new exercise</option>
                 <option value="skip">Skip these sets</option>
                 {m.suggestions.length > 0 && <optgroup label="Suggestions">{m.suggestions.map((e) => <option key={e.id} value={`map:${e.id}`}>{e.name}</option>)}</optgroup>}
                 <optgroup label="All exercises">{[...lib.exercises].sort((a, b) => a.name.localeCompare(b.name)).map((e) => <option key={e.id} value={`map:${e.id}`}>{e.name}</option>)}</optgroup>
-              </select>
+              </Select>
             </label>
           ))}
         </>
       )}
 
-      <div className="bottom-action">
+      <div className="bottom-action split">
         <button className="btn" disabled={busy || plan.workouts.length === 0} onClick={run}>
           {plan.workouts.length === 0 ? 'Nothing new to import' : `Import ${plan.workouts.length} workouts`}
         </button>
-        <button className="link" onClick={onClose}>Cancel</button>
+        <button className="pill" onClick={onClose}>Cancel</button>
       </div>
     </>
   )
@@ -106,12 +108,12 @@ function Welcome({ w, workoutIds, onClose }: { w: WelcomeBack; workoutIds: strin
       {w.unlocked.length > 0 && (
         <>
           <h2 className="section">Unlocked</h2>
-          <ul className="list">
-            {w.unlocked.map((id) => { const a = ACHIEVEMENTS.find((x) => x.id === id)!; return <li key={id} className="row static"><span>{a.name}</span><span className="muted">{a.description}</span></li> })}
+          <ul className="list flat">
+            {w.unlocked.map((id) => { const a = ACHIEVEMENTS.find((x) => x.id === id)!; return <li key={id} className="row static"><Icon name="trophy" size={24} /><span className="stack grow"><span className="t">{a.name}</span><span className="muted s">{a.description}</span></span></li> })}
           </ul>
         </>
       )}
-      <button className="link" disabled={made !== undefined} onClick={async () => setMade(await createRoutinesFromWorkouts(workoutIds))}>
+      <button className="pill" disabled={made !== undefined} onClick={async () => setMade(await createRoutinesFromWorkouts(workoutIds))}>
         {made === undefined ? 'Create routines from these workouts' : `${made} ${made === 1 ? 'routine' : 'routines'} created`}
       </button>
       <div className="bottom-action"><button className="btn" onClick={onClose}>Done</button></div>

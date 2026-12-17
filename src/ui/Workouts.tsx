@@ -31,42 +31,40 @@ export function Workouts() {
   return (
     <>
       <h1>Workouts</h1>
-      <section className="card card-blue" aria-label="Build my plan">
-        <Icon name="calendar" size={32} />
-        <div>
-          <h2>Build my plan</h2>
-          <p>Answer a few questions and get routines and a weekly schedule.</p>
-          <button className="btn small" onClick={() => setPlanning(true)}>Build my plan</button>
-        </div>
-      </section>
+      <button className="promo" onClick={() => setPlanning(true)}>
+        <Icon name="calendar" size={28} />
+        <span className="stack grow"><span className="t">Build my plan</span><span className="muted s">A few questions give you routines and a weekly schedule.</span></span>
+        <Glyph name="chevron" className="trail" />
+      </button>
+      <h2 className="section">Routines</h2>
       {routines.length === 0 && (
-        <section className="card card-yellow" aria-label="Routines">
+        <div className="empty-state">
           <Icon name="workouts" size={32} />
-          <h2>Create your routines</h2>
-          <p>Reusable workouts like Push day. Start one in a tap, with weights from your last session.</p>
-        </section>
+          <p className="num">No routines yet</p>
+          <p className="muted">Create one, like Push day, and start it in a tap with weights from your last session.</p>
+        </div>
       )}
-      <ul className="list">
+      <ul className="list flat">
         {routines.map((r) => {
           const muscles = routineMuscles(r, exercises)
           return (
-            <li key={r.id} className="card routine">
-              <Icon name="workouts" size={28} />
-              <div className="grow">
-                <strong>{r.name}</strong>
-                <p className="muted">{r.exercises.length} {r.exercises.length === 1 ? 'exercise' : 'exercises'}{muscles.length > 0 && ` · ${muscles.slice(0, 3).join(', ')}`}</p>
-                <div className="card-actions">
-                  <button className="btn small" disabled={r.exercises.length === 0} onClick={() => void startRoutine(r.id)}>Start</button>
-                  <button className="link" onClick={() => setEditing(r.id)}>Edit</button>
-                  <button className="icon-btn" aria-label={`More actions for ${r.name}`} aria-expanded={menu === r.id} onClick={() => setMenu(menu === r.id ? undefined : r.id)}><Glyph name="more" /></button>
-                </div>
-                {menu === r.id && (
-                  <div className="menu inline" role="menu">
-                    <button role="menuitem" onClick={() => { setMenu(undefined); void duplicateRoutine(r.id) }}>Copy</button>
-                    <button role="menuitem" className="danger" onClick={() => { setMenu(undefined); void remove(r.id) }}>Delete</button>
-                  </div>
-                )}
+            <li key={r.id}>
+              <div className="item">
+                <button className="item-btn" onClick={() => setEditing(r.id)}>
+                  <Icon name="workouts" size={24} />
+                  <span className="stack"><span className="t">{r.name}</span>
+                    <span className="muted s">{r.exercises.length} {r.exercises.length === 1 ? 'exercise' : 'exercises'}{muscles.length > 0 && ` · ${muscles.slice(0, 3).join(', ')}`}</span></span>
+                </button>
+                <button className="pill primary" disabled={r.exercises.length === 0} aria-label={`Start ${r.name}`} onClick={() => void startRoutine(r.id)}>Start</button>
+                <button className="icon-btn bare" aria-label={`More actions for ${r.name}`} aria-expanded={menu === r.id} onClick={() => setMenu(menu === r.id ? undefined : r.id)}><Glyph name="more" /></button>
               </div>
+              {menu === r.id && (
+                <div className="menu inline" role="menu">
+                  <button className="pill" role="menuitem" onClick={() => { setMenu(undefined); setEditing(r.id) }}>Edit</button>
+                  <button className="pill" role="menuitem" onClick={() => { setMenu(undefined); void duplicateRoutine(r.id) }}>Copy</button>
+                  <button className="pill danger" role="menuitem" onClick={() => { setMenu(undefined); void remove(r.id) }}>Delete</button>
+                </div>
+              )}
             </li>
           )
         })}

@@ -8,7 +8,7 @@ import { DataSection } from './DataSection'
 import { ImportFlow } from './ImportFlow'
 import { Credits } from './Credits'
 import { Memories } from './Memories'
-import { Icon, type IconName } from './icons'
+import { Glyph, Icon, type IconName } from './icons'
 
 type View = 'main' | 'settings' | 'data' | 'achievements' | 'credits'
 const ROWS: { view: Exclude<View, 'main'>; label: string; icon: IconName }[] = [
@@ -32,30 +32,35 @@ export function You() {
     const title = ROWS.find((r) => r.view === view)!.label
     return (
       <>
-        <button className="link back" onClick={() => setView('main')}>‹ You</button>
+        <button className="back" aria-label="Back to You" onClick={() => setView('main')}><Glyph name="back" />You</button>
         <h1>{title}</h1>
         {view === 'settings' && (
           <>
-            <label className="field">Weekly goal
-              <input className="search" type="number" inputMode="numeric" min={1} max={14} value={settings.weeklyGoal}
-                onChange={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 14) void saveSettings({ weeklyGoal: v }) }} />
-            </label>
-            <label className="field">Bodyweight (kg)
-              <input className="search" type="number" inputMode="decimal" min={20} max={400} step={0.1} value={settings.bodyweightKg ?? ''}
-                onChange={(e) => { const v = Number(e.target.value); void saveSettings({ bodyweightKg: e.target.value && v >= 20 && v <= 400 ? v : undefined }) }} />
-            </label>
+            <ul className="list flat">
+              <li><label className="row static setting">
+                <span className="stack"><span className="t">Weekly goal</span><span className="muted s">Workouts per week, 1 to 14</span></span>
+                <input className="search num-in" type="number" inputMode="numeric" min={1} max={14} value={settings.weeklyGoal}
+                  onChange={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 14) void saveSettings({ weeklyGoal: v }) }} />
+              </label></li>
+              <li><label className="row static setting">
+                <span className="stack"><span className="t">Bodyweight (kg)</span><span className="muted s">For bodyweight and assisted lifts</span></span>
+                <input className="search num-in" type="number" inputMode="decimal" min={20} max={400} step={0.1} value={settings.bodyweightKg ?? ''}
+                  onChange={(e) => { const v = Number(e.target.value); void saveSettings({ bodyweightKg: e.target.value && v >= 20 && v <= 400 ? v : undefined }) }} />
+              </label></li>
+            </ul>
           </>
         )}
         {view === 'data' && <DataSection onImport={setCsv} />}
         {view === 'credits' && <Credits />}
         {view === 'achievements' && (
-          <ul className="list">
+          <ul className="list flat">
             {ACHIEVEMENTS.map((a) => {
               const got = unlocks.has(a.id)
               return (
                 <li key={a.id} className={`row static ach${got ? ' got' : ''}`}>
-                  <span><strong>{a.name}</strong><br /><small className="muted">{a.description}{!got && a.needsBodyweight && settings.bodyweightKg === undefined ? ' (set bodyweight)' : ''}</small></span>
-                  <span className="muted">{got ? new Date(unlocks.get(a.id)!).toLocaleDateString() : 'Locked'}</span>
+                  <Icon name="trophy" size={24} />
+                  <span className="stack grow"><span className="t">{a.name}</span><span className="muted s">{a.description}{!got && a.needsBodyweight && settings.bodyweightKg === undefined ? ' (set bodyweight)' : ''}</span></span>
+                  {got ? <span className="muted">{new Date(unlocks.get(a.id)!).toLocaleDateString()}</span> : <span className="muted lock"><Glyph name="lock" size={16} /><span>Locked</span></span>}
                 </li>
               )
             })}
@@ -71,17 +76,17 @@ export function You() {
       <p className="big"><span className="num">{level.level === 0 ? 'Just starting' : `Level ${level.level}`}</span></p>
       <Barbell fraction={level.fraction} />
       <p className="muted">{level.into} / {level.span} XP to level {level.level + 1} · {game.totalXp} XP total</p>
-      <section className="card" aria-label="Streak">
-        <Icon name="flame" size={40} />
+      <section className="streak-row" aria-label="Streak">
+        <Icon name="flame" size={32} />
         <div>
-          <span className="num big">{streak.current}</span> <span className="muted">{streak.current === 1 ? 'day' : 'days'} · best {streak.longest}</span>
-          <p className="muted">{streak.doneThisWeek} of {settings.weeklyGoal} workouts this week</p>
+          <p className="streak-main"><span className="num">{streak.current}</span> <span>{streak.current === 1 ? 'day' : 'days'}</span> <span className="muted">· best {streak.longest}</span></p>
+          <p className="muted s">{streak.doneThisWeek} of {settings.weeklyGoal} workouts this week</p>
         </div>
       </section>
       <Memories />
-      <ul className="list">
+      <ul className="list flat nav-list">
         {ROWS.map((r) => (
-          <li key={r.view}><button className="row" onClick={() => setView(r.view)}><span className="row-label"><Icon name={r.icon} />{r.label}</span><span className="muted">›</span></button></li>
+          <li key={r.view}><button className="row" onClick={() => setView(r.view)}><span className="row-label"><Icon name={r.icon} />{r.label}</span><Glyph name="chevron" className="trail" /></button></li>
         ))}
       </ul>
     </>

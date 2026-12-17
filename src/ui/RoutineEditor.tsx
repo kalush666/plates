@@ -3,11 +3,14 @@ import { useState } from 'react'
 import { addExercise, moveExercise, removeExercise, setTarget, type Routine } from '../domain/routines'
 import { db } from '../db/schema'
 import { getRoutine, saveRoutine } from '../db/routines'
+import type { Exercise } from '../domain/types'
 import { ExercisePicker } from './ExercisePicker'
+import { ExerciseThumb } from './ExerciseThumb'
+import { Glyph, Icon } from './icons'
 
 export function RoutineEditor({ id, onClose }: { id: string; onClose: () => void }) {
   const routine = useLiveQuery(() => getRoutine(id), [id])
-  const names = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e.name])), [], new Map<string, string>())
+  const library = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e])), [], new Map<string, Exercise>())
   const [name, setName] = useState<string>()
   const [picking, setPicking] = useState(false)
   if (!routine) return null
@@ -20,28 +23,40 @@ export function RoutineEditor({ id, onClose }: { id: string; onClose: () => void
 
   return (
     <>
-      <button className="link back" onClick={onClose}>‹ Workouts</button>
+      <button className="back" aria-label="Back to Workouts" onClick={onClose}><Glyph name="back" />Workouts</button>
+      <h1 className="sr-only">Edit routine</h1>
       <input
         className="title-input h1" aria-label="Routine name" value={name ?? routine.name}
         onChange={(e) => { const next = e.target.value; setName(next); void edit((r) => ({ ...r, name: next })) }}
       />
-      {routine.exercises.length === 0 && <p className="muted">No exercises yet.</p>}
-      {routine.exercises.map((e, i) => (
-        <section key={e.exerciseId} className="exercise">
-          <h2>{names.get(e.exerciseId) ?? 'Exercise'}</h2>
-          <div className="targets">
-            <label>Sets <input className="search num-in" type="number" inputMode="numeric" min={1} max={30} value={e.targetSets}
-              onChange={(ev) => { const v = ev.target.valueAsNumber; if (v >= 1) void edit((r) => setTarget(r, e.exerciseId, { targetSets: v })) }} /></label>
-            <label>Reps <input className="search num-in" type="number" inputMode="numeric" min={1} max={30} value={e.targetReps}
-              onChange={(ev) => { const v = ev.target.valueAsNumber; if (v >= 1) void edit((r) => setTarget(r, e.exerciseId, { targetReps: v })) }} /></label>
-          </div>
-          <div className="card-actions">
-            <button className="link" disabled={i === 0} onClick={() => edit((r) => moveExercise(r, e.exerciseId, -1))} aria-label={`Move ${names.get(e.exerciseId)} up`}>Up</button>
-            <button className="link" disabled={i === routine.exercises.length - 1} onClick={() => edit((r) => moveExercise(r, e.exerciseId, 1))} aria-label={`Move ${names.get(e.exerciseId)} down`}>Down</button>
-            <button className="link" onClick={() => edit((r) => removeExercise(r, e.exerciseId))} aria-label={`Remove ${names.get(e.exerciseId)}`}>Remove</button>
-          </div>
-        </section>
-      ))}
+      {routine.exercises.length === 0 && (
+        <div className="empty-state">
+          <Icon name="workouts" size={32} />
+          <p className="num">No exercises yet</p>
+          <p className="muted">Add the lifts for this routine, then set sets and reps.</p>
+        </div>
+      )}
+      {routine.exercises.map((e, i) => {
+        const ex = library.get(e.exerciseId)
+        const nm = ex?.name ?? 'Exercise'
+        return (
+          <section key={e.exerciseId} className="ex-card plain" aria-label={nm}>
+            <div className="ex-head static">
+              {ex && <ExerciseThumb exercise={ex} />}
+              <h2 className="grow">{nm}</h2>
+              <button className="icon-btn bare" disabled={i === 0} onClick={() => edit((r) => moveExercise(r, e.exerciseId, -1))} aria-label={`Move ${nm} up`}><Glyph name="up" /></button>
+              <button className="icon-btn bare" disabled={i === routine.exercises.length - 1} onClick={() => edit((r) => moveExercise(r, e.exerciseId, 1))} aria-label={`Move ${nm} down`}><Glyph name="down" /></button>
+              <button className="icon-btn bare" onClick={() => edit((r) => removeExercise(r, e.exerciseId))} aria-label={`Remove ${nm}`}><Glyph name="x" /></button>
+            </div>
+            <div className="targets">
+              <label>Sets <input className="search num-in" type="number" inputMode="numeric" min={1} max={30} value={e.targetSets}
+                onChange={(ev) => { const v = ev.target.valueAsNumber; if (v >= 1) void edit((r) => setTarget(r, e.exerciseId, { targetSets: v })) }} /></label>
+              <label>Reps <input className="search num-in" type="number" inputMode="numeric" min={1} max={30} value={e.targetReps}
+                onChange={(ev) => { const v = ev.target.valueAsNumber; if (v >= 1) void edit((r) => setTarget(r, e.exerciseId, { targetReps: v })) }} /></label>
+            </div>
+          </section>
+        )
+      })}
       <div className="bottom-action"><button className="btn" onClick={() => setPicking(true)}>Add exercise</button></div>
       {picking && <ExercisePicker onPick={(exId) => { setPicking(false); void edit((r) => addExercise(r, exId)) }} onClose={() => setPicking(false)} />}
     </>
