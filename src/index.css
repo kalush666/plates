@@ -150,10 +150,10 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .sheet.tall { grid-template-rows: auto auto auto 1fr; }
 .sheet.tall .group .list { overflow: visible; }
 .letter { color: var(--muted); font: 600 1rem var(--font-num); padding: 0.5rem 0 0.25rem; list-style: none; }
-.thumb { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--card); display: grid; place-items: center; overflow: hidden; color: var(--fg); }
-.thumb img { width: 44px; height: 44px; object-fit: cover; }
-.thumb .figures { transform: scale(0.8); }
-.thumb .figure { width: 22px; }
+.thumb { flex: none; width: 64px; height: 44px; border-radius: 10px; background: var(--card); display: grid; place-items: center; overflow: hidden; color: var(--fg); }
+.thumb img { width: 64px; height: 44px; object-fit: cover; display: block; }
+.thumb .figures { height: 40px; }
+.thumb .figure { width: auto; height: 40px; }
 .clock { font-size: 1.5rem; color: var(--muted); }
 .notes { width: 100%; min-height: 56px; margin: 0.5rem 0; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--fg); font: 400 1rem var(--font-body); resize: vertical; }
 .chips { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; }
@@ -247,7 +247,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 
 /* Body figures, editor, memories */
 .figures { display: flex; gap: 4px; flex: none; color: var(--fg); }
-.figure { width: 44px; height: auto; }
+.figure { width: 46px; height: auto; }
 .figures.compact .figure { width: 30px; }
 .edit-row { gap: 0.5rem; }
 .edit-row .num-in { width: 4.5rem; min-height: 44px; padding: 0 0.5rem; }
@@ -259,3 +259,6 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .mem.empty { background: none; color: var(--muted); }
 .card-blue { border-left: 8px solid var(--blue); }
 .card h2 { font-size: 1.25rem; }
+
+.filters { display: flex; gap: 0.5rem; }
+.filters select { flex: 1; min-height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--card); color: var(--fg); padding: 0 1rem; font: inherit; font-size: 0.9375rem; text-transform: capitalize; }

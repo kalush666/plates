@@ -42,15 +42,15 @@ export function ExercisePicker({ onPick, onClose }: { onPick: (id: string) => vo
         ) : (
           <>
             <input className="search" type="search" placeholder="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} />
-            <div className="chips" role="group" aria-label="Filter by muscle group">
-              {[undefined, ...MUSCLE_GROUPS].map((m) => (
-                <button key={m ?? 'all'} className="chip" aria-pressed={m === muscle} onClick={() => setMuscle(m)}>{m ?? 'All muscles'}</button>
-              ))}
-            </div>
-            <div className="chips" role="group" aria-label="Filter by equipment">
-              {[undefined, ...equipmentOf(all)].map((eq) => (
-                <button key={eq ?? 'all'} className="chip" aria-pressed={eq === equipment} onClick={() => setEquipment(eq)}>{eq ?? 'All equipment'}</button>
-              ))}
+            <div className="filters">
+              <select aria-label="Muscle" value={muscle ?? ''} onChange={(e) => setMuscle(e.target.value || undefined)}>
+                <option value="">All muscles</option>
+                {MUSCLE_GROUPS.map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+              <select aria-label="Equipment" value={equipment ?? ''} onChange={(e) => setEquipment(e.target.value || undefined)}>
+                <option value="">All equipment</option>
+                {equipmentOf(all).map((eq) => <option key={eq} value={eq}>{eq}</option>)}
+              </select>
             </div>
             <ul className="list">
               {recent.length > 0 && <li className="letter" aria-hidden="true">Recent</li>}

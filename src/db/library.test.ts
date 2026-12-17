@@ -47,7 +47,7 @@ describe('ensureLibrary', () => {
     await ensureSeed(d)
     await ensureLibrary(d)
     const credits = await photoCredits(d)
-    expect(credits.length).toBeGreaterThan(30)
+    expect(credits.length).toBeGreaterThan(5)
     for (const c of credits) {
       expect(c.author).toBeTruthy()
       expect(c.license).toMatch(/CC/)

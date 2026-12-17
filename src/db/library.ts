@@ -2,7 +2,7 @@ import type { Exercise } from '../domain/types'
 import { db, type PlatesDB } from './schema'
 
 interface Row { id: string; name: string; muscleGroups: string[]; equipment: string; kind: Exercise['kind']; category?: string; steps?: string[] }
-interface ImageInfo { file: string; author: string; license: string; url: string }
+interface ImageInfo { source?: 'fed' | 'wger'; file: string; author: string; license: string; url: string }
 
 /**
  * Adds the bundled exercise library (about 860 more exercises) and attaches thumbnails.
@@ -27,11 +27,12 @@ export async function ensureLibrary(d: PlatesDB = db): Promise<void> {
 
 export interface Credit { exerciseId: string; name: string; author: string; license: string; url: string }
 
-/** Who made each photo and under which licence, for the Credits screen. */
+/** Who made each wger photo and under which licence, for the Credits screen. free-exercise-db photos are credited as one line. */
 export async function photoCredits(d: PlatesDB = db): Promise<Credit[]> {
   const { default: images } = (await import('../data/exerciseImages.json')) as { default: Record<string, ImageInfo> }
-  const rows = await d.exercises.bulkGet(Object.keys(images))
-  return Object.entries(images)
+  const entries = Object.entries(images).filter(([, i]) => i.source !== 'fed')
+  const rows = await d.exercises.bulkGet(entries.map(([id]) => id))
+  return entries
     .map(([id, i], k) => ({ exerciseId: id, name: rows[k]?.name ?? id, author: i.author, license: i.license, url: i.url }))
     .sort((a, b) => a.name.localeCompare(b.name))
 }

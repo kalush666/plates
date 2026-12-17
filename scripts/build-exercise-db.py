@@ -12,11 +12,12 @@ Inputs (download first):
 Outputs:
   src/data/exerciseDb.json      exercises not already in src/domain/seedExercises.ts
   src/data/exerciseImages.json  exercise id -> { file, author, license } for the licensed thumbnails
-  public/ex/<file>.webp         96x96 thumbnails (wger images only; AI-generated and unlicensed ones are skipped)
+  public/ex/<file>.webp         144x96 thumbnails (wger: AI-generated and unlicensed images are skipped)
 
-free-exercise-db's own images are NOT used: their copyright status is unclear.
+Photos: free-exercise-db's images are used for almost every exercise (the app owner was told by the maintainers they are free to use;
+the repo README itself calls their status unclear, so keep that reply). wger images (CC licences, authors credited) fill the rest.
 """
-import json, re, sys, urllib.request, io, pathlib
+import json, re, sys, urllib.request, urllib.parse, io, pathlib
 from PIL import Image
 
 fed_path, info_path, imgs_path = sys.argv[1:4]
@@ -56,7 +57,7 @@ OURS = {'chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms', 'quads', 
 EQUIP = {'body only': 'bodyweight', 'barbell': 'barbell', 'dumbbell': 'dumbbell', 'cable': 'cable', 'machine': 'machine',
          'kettlebells': 'kettlebell', 'e-z curl bar': 'barbell'}
 fed = json.load(open(fed_path))
-new, alias_of = [], {}
+new, alias_of, fed_img = [], {}, {}
 for e in fed:
     muscles = []
     for m in e['primaryMuscles'] + e['secondaryMuscles']:
@@ -65,8 +66,12 @@ for e in fed:
     if not muscles: continue
     key = norm(e['name']), strip_br(e['name'])
     hit = seed_by_norm.get(key[0]) or seed_by_norm.get(key[1])
-    if hit: alias_of[norm(e['name'])] = hit; continue
+    if hit:
+        alias_of[norm(e['name'])] = hit
+        if e.get('images'): fed_img.setdefault(hit, (e['id'], e['images'][0]))
+        continue
     equip = EQUIP.get(e.get('equipment') or 'other', 'other')
+    if e.get('images'): fed_img['fed-' + slug(e['id'])] = (e['id'], e['images'][0])
     new.append({
         'id': 'fed-' + slug(e['id']), 'name': e['name'], 'muscleGroups': muscles, 'equipment': equip,
         'kind': 'bodyweight' if equip == 'bodyweight' else 'weighted', 'category': e['category'], 'level': e.get('level'),
@@ -102,21 +107,44 @@ for im in imgs:
     if our not in best or rank < best[our][0]: best[our] = (rank, im)
 
 out_imgs = {}
-(root / 'public/ex').mkdir(exist_ok=True)
-for our, (_, im) in sorted(best.items()):
-    url = (im.get('thumbnails') or {}).get('small') or im['image']
-    try:
-        data = urllib.request.urlopen(url, timeout=60).read()
-        img = Image.open(io.BytesIO(data)).convert('RGB')
-    except Exception as ex:
-        print('skip', our, ex); continue
-    img.thumbnail((96, 96))
+import shutil, concurrent.futures
+shutil.rmtree(root / 'public/ex', ignore_errors=True)
+(root / 'public/ex').mkdir(parents=True)
+FED_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/'
+FED_CREDIT = {'author': 'free-exercise-db', 'license': "Used with the maintainers' permission", 'source': 'fed',
+              'url': 'https://github.com/yuhonas/free-exercise-db'}
+
+def fetch(url):
+    return Image.open(io.BytesIO(urllib.request.urlopen(url, timeout=60).read())).convert('RGB')
+
+def save(our, img, meta):
+    img.thumbnail((144, 96))
     file = f'{our}.webp'
-    img.save(root / 'public/ex' / file, 'WEBP', quality=80, method=6)
+    img.save(root / 'public/ex' / file, 'WEBP', quality=72, method=6)
     assert (root / 'public/ex' / file).stat().st_size > 0
-    out_imgs[our] = {'file': file, 'author': im['license_author'] or 'wger contributors', 'license': LICENSES[im['license']],
-                     'url': im['license_object_url'] or im['image']}
-print('thumbnails:', len(out_imgs))
+    out_imgs[our] = {'file': file, **meta}
+
+def job(our):
+    fid, path = fed_img[our]
+    try:
+        return our, fetch(FED_BASE + urllib.parse.quote(path)), None
+    except Exception as ex:
+        return our, None, ex
+
+with concurrent.futures.ThreadPoolExecutor(16) as pool:
+    for our, img, err in pool.map(job, sorted(fed_img)):
+        if img is None: print('skip fed', our, err); continue
+        save(our, img, FED_CREDIT)
+
+# wger fills exercises that have no free-exercise-db image
+for our, (_, im) in sorted(best.items()):
+    if our in out_imgs: continue
+    url = (im.get('thumbnails') or {}).get('medium') or im['image']
+    try: img = fetch(url)
+    except Exception as ex: print('skip wger', our, ex); continue
+    save(our, img, {'author': im['license_author'] or 'wger contributors', 'license': LICENSES[im['license']], 'source': 'wger',
+                    'url': im['license_object_url'] or im['image']})
+print('thumbnails:', len(out_imgs), '| fed:', sum(v['source'] == 'fed' for v in out_imgs.values()), '| wger:', sum(v['source'] == 'wger' for v in out_imgs.values()))
 
 (root / 'src/data/exerciseDb.json').write_text(json.dumps(new, separators=(',', ':'), ensure_ascii=False))
 (root / 'src/data/exerciseImages.json').write_text(json.dumps(out_imgs, separators=(',', ':'), ensure_ascii=False, sort_keys=True))
