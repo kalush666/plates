@@ -89,6 +89,6 @@ STATUS: DONE (commit fd535ab)
 - Effort: S. Risks: native widgets are impossible without an iOS wrapper app (out of scope: no backend, no store).
 
 ## 15. Quests and medals (owner declined earlier)
-STATUS: DONE (commit PENDING)
+STATUS: DONE (commit b006d16)
 - Why: Mentioned only for completeness. Not recommended. The existing ~20 achievements plus the day streak already cover the gamification the owner wants; revisit only if the owner asks.
 - Effort: L.
