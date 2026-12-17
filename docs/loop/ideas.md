@@ -35,7 +35,7 @@ STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finis
 - Effort: L. Risks: schema migration, CSV export has no superset concept (ignore on export), many touch points in WorkoutScreen.
 
 ## 6. Per-exercise rest timer
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit 86712d7)
 - Why: Squats need 3 min, curls 60 s. A single global default (`restDefaultSec`) is a blunt tool.
 - Changes: domain/db: optional `restSec` per exercise (stored on exercise row or per routine entry), resolved before `settings.restDefaultSec`. ui: field in the exercise card menu and the routine editor. Keep storing an end timestamp.
 - Effort: S. Risks: iOS suspends timers in background; already solved by end timestamp, but sound only plays while the app is open.

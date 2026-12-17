@@ -20,3 +20,10 @@ Tooling: `@axe-core/playwright` installed from the registry; `e2e/a11y.spec.ts` 
 Home: layout and colours unchanged (screenshot diff before/after was pixel-identical before the 44px hit-area fix); only the two small buttons above grew to 44px.
 Known limits: at 200% text and 320px the Home week strip labels overlap (7 columns cannot fit; Home design frozen), `--line` borders on Home's small pills are 1.5:1 in dark (text names the control).
 Screens: /tmp/claude-0/s/712520771097/scratchpad/final-ui/ (d-*-dark.png, d-*-light.png at 390; w320-* at 320).
+
+## 2026-12-17 Coder: Batch A (ideas 1, 2, 3, 4, 6)
+Shipped, one commit each: settings for weight unit and default rest (8b9ab36, prerequisite: workout screen and edit sheet now show/accept kg or lb, stored kg), #1 exercise history (56fba7b), #2 plate calculator with bar/plate settings (76e16e0), #3 RPE opt-in (818550f), #4 PR celebration with old/new values (e76d994), #6 per-exercise rest, Dexie v3, backup v3 (86712d7), plus a small polish commit (headline records only, history chart needs 2 points).
+Found on the way: Previous button's accessible name did not contain its visible text (axe), `.prev` contrast on the done tint in light; both fixed. An E2E reloaded before the async Done tap had saved (flaky in full runs): now waits for the saved state.
+Not done / notes: idea 1 entry from the exercise picker was not added (card and Progress only); plate calculator assumes unlimited pairs per size; RPE has whole numbers 6 to 10 only; no custom plate sizes. Ideas 5, 7-15 untouched (later batches).
+Tests: typecheck clean, lint (2 existing react-refresh warnings), vitest 214 passed, Playwright mobile-chromium 33 passed.
+Screens: /tmp/claude-0/s/712520771097/scratchpad/batchA/ (01-settings, 02-settings-plates, 03-workout-tools-rpe, 04-pr-burst, 05-pr-note, 06-plate-calculator, 07-rest-sheet, 08-history, 09-finish-records, 10-progress-history-button; 390x844 dark; 05/09 were taken before the headline-records tweak).
