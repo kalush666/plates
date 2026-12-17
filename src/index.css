@@ -777,3 +777,11 @@ label.row.static.setting {
 .cal-swatch.workout { background: var(--blue); border-color: var(--blue); }
 .cal-swatch.rest { border-style: dashed; }
 .cal-swatch.today { border-color: var(--fg); }
+
+/* Superset and circuit blocks */
+.ss-block { position: relative; margin: 8px 0; padding-left: 12px; }
+.ss-block::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background: var(--blue); }
+.ss-label { display: flex; align-items: center; gap: 6px; margin: 0; padding-top: 4px; font: 700 0.8125rem var(--font-body); color: var(--fg); }
+.ss-label .glyph { color: var(--link); }
+.ss-label .muted { font-weight: 400; }
+.ex-card.grouped { border-left: 4px solid var(--blue); padding-left: 12px; }

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import {
-  addSet, adjustRest, doneTime, exerciseOrder, finalize, isDone, removeSet, setRpe, setsFor, startRest, stopRest, toggleDone, updateSet,
+  addSet, adjustRest, doneTime, exerciseBlocks, exerciseOrder, groupOfExercise, linkWithNext, restAfterSet, unlinkExercise, finalize, isDone, removeSet, setRpe, setsFor, startRest, stopRest, toggleDone, updateSet,
   type DraftWorkout,
 } from '../domain/logger'
 import type { WorkoutSet } from '../domain/types'
@@ -72,7 +72,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
       const stamp = doneTime(d, now)
       const was = d.sets.find((s) => s.id === setId)
       const next = toggleDone(d, setId, stamp)
-      return was && !isDone(was) ? startRest(next, now, restSec) : next
+      return was && !isDone(was) && restAfterSet(next, setId) ? startRest(next, now, restSec) : next
     })
     // A tap that makes the set a record: pulse the row, chime, and announce it.
     const cur = await getDraft()
@@ -109,6 +109,8 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
     offerUndo('Set removed', () => saveDraft(snapshot))
   }
 
+  const order = exerciseOrder(draft)
+
   return (
     <div className="app">
       <header className="topbar">
@@ -144,13 +146,19 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
             <p className="muted">Add your first exercise to start logging sets.</p>
           </div>
         )}
-        {exerciseOrder(draft).map((exId, idx, order) => {
+        {exerciseBlocks(draft).map((block) => {
+         const cards = block.exerciseIds.map((exId) => {
+          const idx = order.indexOf(exId)
           const ex = library.get(exId)
           const sets = setsFor(draft, exId)
           const allDone = sets.length > 0 && sets.every(isDone)
           const laterOpen = order.slice(idx + 1).some((o) => !setsFor(draft, o).every(isDone))
-          const collapsed = toggled[exId] ?? (allDone && laterOpen)
+          // Auto-collapse a finished exercise; inside a superset wait until the whole block is done so the rotation stays in view.
+          const blockDone = block.exerciseIds.every((o) => { const x = setsFor(draft, o); return x.length > 0 && x.every(isDone) })
+          const collapsed = toggled[exId] ?? (allDone && blockDone && laterOpen)
           const best = [...sets].filter((x) => isDone(x) && !x.isWarmup).sort((p, q) => q.weightKg - p.weightKg)[0]
+          const nextId = order[idx + 1]
+          const grouped = groupOfExercise(draft, exId) !== undefined
           return (
             <section key={exId} className="ex-card">
               <button className="ex-head" aria-expanded={!collapsed} onClick={() => setToggled({ ...toggled, [exId]: !collapsed })}>
@@ -171,6 +179,10 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
                 {(ex?.kind ?? 'weighted') === 'weighted' && (
                   <button className="tool" onClick={() => setPlates(toDisplay((sets.find((x) => !isDone(x)) ?? sets.at(-1))?.weightKg ?? 0, unit))}><Glyph name="plates" />Plates</button>
                 )}
+                {nextId !== undefined && !(grouped && groupOfExercise(draft, nextId) === groupOfExercise(draft, exId)) && (
+                  <button className="tool" aria-label={`Superset with ${library.get(nextId)?.name ?? 'next exercise'}`} onClick={() => void mutate((d) => linkWithNext(d, exId, crypto.randomUUID()))}><Glyph name="link" />Superset</button>
+                )}
+                {grouped && <button className="tool" aria-label={`Unlink ${ex?.name ?? 'exercise'} from superset`} onClick={() => void mutate((d) => unlinkExercise(d, exId))}><Glyph name="unlink" />Unlink</button>}
               </div>}
               {!collapsed && <ExerciseSets
                 exId={exId} kind={ex?.kind} unit={unit} sets={sets} prs={prs}
@@ -180,6 +192,16 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
               />}
             </section>
           )
+         })
+         if (block.exerciseIds.length < 2) return <Fragment key={block.exerciseIds[0]}>{cards}</Fragment>
+         const names = block.exerciseIds.map((id) => library.get(id)?.name ?? 'Exercise')
+         const kind = block.exerciseIds.length > 2 ? 'Circuit' : 'Superset'
+         return (
+          <div key={block.groupId} className="ss-block" role="group" aria-label={`${kind}: ${names.join(', ')}`}>
+            <p className="ss-label"><Glyph name="link" size={16} />{kind}<span className="muted"> · rest after the last exercise</span></p>
+            {cards}
+          </div>
+         )
         })}
         {error && <p role="alert" className="error">{error}</p>}
       </main>

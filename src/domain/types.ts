@@ -46,13 +46,15 @@ export interface WorkoutSet {
   note?: string
   /** Quick tags from `QUICK_TAGS`. */
   tags?: string[]
+  /** Superset or circuit: exercises next to each other that share a groupId are done in rotation. Unknown to CSV. */
+  groupId?: string
   completedAt: number
 }
 
 export interface Template {
   id: string
   name: string
-  exercises: { exerciseId: string; targetSets: number; targetReps: number }[]
+  exercises: { exerciseId: string; targetSets: number; targetReps: number; groupId?: string }[]
 }
 
 export interface Settings {

@@ -1,5 +1,5 @@
 import { normalize } from './exercises'
-import { startDraft, type DraftWorkout, type Seed } from './logger'
+import { loneGrouped, startDraft, type DraftWorkout, type Seed } from './logger'
 import type { Exercise, Template, Workout, WorkoutSet } from './types'
 
 export type Routine = Template
@@ -20,8 +20,30 @@ export const addExercise = (r: Routine, exerciseId: string): Routine =>
     ? r
     : { ...r, exercises: [...r.exercises, { exerciseId, targetSets: DEFAULT_TARGET_SETS, targetReps: DEFAULT_TARGET_REPS }] }
 
+/** Drops group ids that no longer join two or more neighbouring entries. */
+function tidy(r: Routine): Routine {
+  const g = new Map(r.exercises.map((e) => [e.exerciseId, e.groupId]))
+  const alone = loneGrouped(r.exercises.map((e) => e.exerciseId), (id) => g.get(id))
+  if (!alone.size) return r
+  return { ...r, exercises: r.exercises.map((e) => { if (!alone.has(e.exerciseId)) return e; const { groupId: _, ...rest } = e; return rest }) }
+}
+
 export const removeExercise = (r: Routine, exerciseId: string): Routine =>
-  ({ ...r, exercises: r.exercises.filter((e) => e.exerciseId !== exerciseId) })
+  tidy({ ...r, exercises: r.exercises.filter((e) => e.exerciseId !== exerciseId) })
+
+/** Links an entry with the next one into a superset (or circuit); `groupId` is used when neither has a group yet. */
+export function linkWithNext(r: Routine, exerciseId: string, groupId: string): Routine {
+  const i = r.exercises.findIndex((e) => e.exerciseId === exerciseId)
+  const a = r.exercises[i], b = r.exercises[i + 1]
+  if (!a || !b) return r
+  const g = a.groupId ?? b.groupId ?? groupId
+  const old = new Set([a.groupId, b.groupId].filter(Boolean))
+  return { ...r, exercises: r.exercises.map((e) => (e === a || e === b || (e.groupId && old.has(e.groupId)) ? { ...e, groupId: g } : e)) }
+}
+
+export function unlinkExercise(r: Routine, exerciseId: string): Routine {
+  return tidy({ ...r, exercises: r.exercises.map((e) => { if (e.exerciseId !== exerciseId) return e; const { groupId: _, ...rest } = e; return rest }) })
+}
 
 export function moveExercise(r: Routine, exerciseId: string, delta: -1 | 1): Routine {
   const i = r.exercises.findIndex((e) => e.exerciseId === exerciseId)
@@ -29,7 +51,7 @@ export function moveExercise(r: Routine, exerciseId: string, delta: -1 | 1): Rou
   if (i < 0 || j < 0 || j >= r.exercises.length) return r
   const list = [...r.exercises]
   ;[list[i], list[j]] = [list[j], list[i]]
-  return { ...r, exercises: list }
+  return tidy({ ...r, exercises: list })
 }
 
 export const setTarget = (r: Routine, exerciseId: string, patch: Partial<Pick<Entry, 'targetSets' | 'targetReps'>>): Routine => ({
@@ -54,6 +76,7 @@ export function draftFromRoutine(r: Routine, id: string, now: number, newId: () 
       sets.push({
         id: newId(), workoutId: id, exerciseId: e.exerciseId, order: sets.length,
         weightKg: seed?.weightKg ?? 0, reps: e.targetReps, isWarmup: false, completedAt: 0,
+        ...(e.groupId ? { groupId: e.groupId } : {}),
       })
     }
   }
@@ -75,13 +98,14 @@ export function routineFromSets(id: string, name: string, sets: WorkoutSet[]): R
     if (!by.has(s.exerciseId)) { by.set(s.exerciseId, []); order.push(s.exerciseId) }
     by.get(s.exerciseId)!.push(s)
   }
-  return {
+  return tidy({
     id, name: name.trim() || 'Workout',
     exercises: order.map((exerciseId) => {
       const ss = by.get(exerciseId)!
-      return { exerciseId, targetSets: clamp(ss.length), targetReps: clamp(mode(ss.map((s) => s.reps))) }
+      const groupId = ss.find((s) => s.groupId)?.groupId
+      return { exerciseId, targetSets: clamp(ss.length), targetReps: clamp(mode(ss.map((s) => s.reps))), ...(groupId ? { groupId } : {}) }
     }),
-  }
+  })
 }
 
 /**

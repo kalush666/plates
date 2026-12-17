@@ -40,6 +40,8 @@ export class PlatesDB extends Dexie {
       await tx.table('sets').toCollection().modify(typed)
       await tx.table('draft').toCollection().modify((d: { sets?: { isWarmup?: boolean; setType?: string }[] }) => d.sets?.forEach(typed))
     })
+    // v5: optional `groupId` on sets and routine entries (supersets and circuits). No index change; rows need no rewrite.
+    this.version(5).stores({})
   }
 }
 

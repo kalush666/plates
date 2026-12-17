@@ -2,8 +2,8 @@ import type { Exercise, Plan, RestDay, Settings, Template, Unlock, Workout, Work
 import { setNoteText, setTypeOf, strongOrderMark } from './setTypes'
 import { toDisplay } from './units'
 
-/** 3: exercises may carry `restSec`; settings may carry `showRpe` and `plateKit`. 4: sets may carry `setType`, `note`, `tags`. Older files still restore. */
-export const BACKUP_VERSION = 4
+/** 3: exercises may carry `restSec`; settings may carry `showRpe` and `plateKit`. 4: sets may carry `setType`, `note`, `tags`. 5: sets and routine entries may carry `groupId` (supersets). Older files still restore. */
+export const BACKUP_VERSION = 5
 export class BackupError extends Error {}
 
 export interface BackupData {
@@ -43,8 +43,8 @@ export function decodeBackup(text: string): BackupData {
 
   list(o, 'exercises', (e) => str(e.id) && str(e.name) && KINDS.includes(e.kind as string) && Array.isArray(e.muscleGroups) && Array.isArray(e.aliases) && (e.restSec === undefined || nbr(e.restSec)))
   list(o, 'workouts', (w) => str(w.id) && nbr(w.startedAt) && nbr(w.endedAt) && str(w.name))
-  list(o, 'sets', (s) => str(s.id) && str(s.workoutId) && str(s.exerciseId) && nbr(s.weightKg) && nbr(s.reps) && typeof s.isWarmup === 'boolean' && nbr(s.completedAt) && nbr(s.order) && (s.setType === undefined || SET_TYPE_IDS.includes(s.setType as string)) && (s.note === undefined || str(s.note)) && (s.tags === undefined || (Array.isArray(s.tags) && s.tags.every(str))))
-  list(o, 'templates', (t) => str(t.id) && Array.isArray(t.exercises))
+  list(o, 'sets', (s) => str(s.id) && str(s.workoutId) && str(s.exerciseId) && nbr(s.weightKg) && nbr(s.reps) && typeof s.isWarmup === 'boolean' && nbr(s.completedAt) && nbr(s.order) && (s.setType === undefined || SET_TYPE_IDS.includes(s.setType as string)) && (s.note === undefined || str(s.note)) && (s.tags === undefined || (Array.isArray(s.tags) && s.tags.every(str))) && (s.groupId === undefined || str(s.groupId)))
+  list(o, 'templates', (t) => str(t.id) && Array.isArray(t.exercises) && t.exercises.every((e) => isObj(e) && (e.groupId === undefined || str(e.groupId))))
   list(o, 'unlocks', (u) => str(u.achievementId) && nbr(u.unlockedAt))
   if (o.settings !== undefined && !(isObj(o.settings) && ['kg', 'lb'].includes(o.settings.unit as string) && nbr(o.settings.weeklyGoal) && nbr(o.settings.restDefaultSec))) {
     throw new BackupError('The backup is damaged (settings).')

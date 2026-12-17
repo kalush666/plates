@@ -36,6 +36,8 @@ const GLYPHS: Record<string, ReactNode> = {
   history: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
   timer: <><circle cx="12" cy="13.5" r="7" /><path d="M12 10v3.5l2.25 1.5M9.5 3h5" /></>,
   plates: <><path d="M3 12h18" /><rect x="6" y="6" width="3.5" height="12" rx="1" /><rect x="14.5" y="6" width="3.5" height="12" rx="1" /></>,
+  link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
+  unlink: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1M4 4l16 16" />,
   lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
 }
 

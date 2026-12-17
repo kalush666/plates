@@ -318,3 +318,35 @@ for (const scheme of ['dark', 'light'] as const) {
     await screen(page, 'Streak calendar')
   })
 }
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`superset block, circuit and routine editor with a superset pass the checks (${scheme})`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Start workout' }).click()
+    for (const [q, re] of [['bench press', /bench press/i], ['barbell row', /barbell row/i], ['bicep curl', /curl/i]] as const) {
+      await page.getByRole('button', { name: 'Add exercise' }).click()
+      await page.getByPlaceholder(/search/i).fill(q)
+      await page.locator('.sheet .list button', { hasText: re, hasNotText: /create/i }).first().click()
+    }
+    await page.getByRole('button', { name: /^Superset with/ }).first().click()
+    await expect(page.getByRole('group', { name: /^Superset:/ })).toBeVisible()
+    await screen(page, 'Workout with a superset')
+    await page.getByRole('button', { name: /^Superset with/ }).first().click()
+    await expect(page.getByRole('group', { name: /^Circuit:/ })).toBeVisible()
+    await screen(page, 'Workout with a circuit')
+    await page.getByRole('button', { name: 'More' }).click()
+    await page.getByRole('menuitem', { name: 'Discard workout' }).click()
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Workouts' }).click()
+    await page.getByRole('button', { name: 'Create routine' }).click()
+    for (const [q, re] of [['barbell row', /barbell row/i], ['bicep curl', /curl/i]] as const) {
+      await page.getByRole('button', { name: 'Add exercise' }).click()
+      await page.getByPlaceholder(/search/i).fill(q)
+      await page.locator('.sheet .list button', { hasText: re, hasNotText: /create/i }).first().click()
+    }
+    await page.getByRole('button', { name: /^Superset .* with/ }).click()
+    await expect(page.locator('.ex-card.grouped')).toHaveCount(2)
+    await screen(page, 'Routine editor with a superset')
+  })
+}

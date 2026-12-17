@@ -602,3 +602,54 @@ test('streak at risk after 6 pm offers a rest day, a personal best shows in You,
   await page.getByRole('button', { name: 'Later month' }).click()
   await expect(page.getByRole('button', { name: 'Later month' })).toBeDisabled()
 })
+
+test('supersets: link two exercises, rest starts only after the last one, groups survive a reload and a routine', async ({ page }) => {
+  await page.goto('/')
+  await addBench(page)
+  const addByName = async (q: string, re: RegExp) => {
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await page.getByPlaceholder(/search/i).fill(q)
+    await page.locator('.sheet .list button', { hasText: re, hasNotText: /create/i }).first().click()
+  }
+  await addByName('barbell row', /barbell row/i)
+  await expect(page.getByLabel('Set 1 weight (kg)')).toHaveCount(2)
+  await expect(page.getByRole('group', { name: /^Superset/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /^Superset with/ }).click()
+  const block = page.getByRole('group', { name: /^Superset: .*bench press.*row/i })
+  await expect(block).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Unlink/ })).toHaveCount(2)
+  // first exercise's set: no rest; second exercise's set: rest starts
+  await page.getByRole('button', { name: 'Done', exact: true }).first().click()
+  await expect(page.getByRole('button', { name: 'Set done, tap to undo' })).toHaveCount(1)
+  await expect(page.getByRole('timer', { name: 'Rest timer' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Done', exact: true }).first().click()
+  await expect(page.getByRole('button', { name: 'Set done, tap to undo' })).toHaveCount(2)
+  await expect(page.getByRole('timer', { name: 'Rest timer' })).toBeVisible()
+  await page.reload()
+  await expect(block).toBeVisible()
+  // unlink one: the pair dissolves
+  await page.getByRole('button', { name: /^Unlink/ }).first().click()
+  await expect(page.getByRole('group', { name: /^Superset/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Superset with/ })).toHaveCount(1)
+  // save as a routine would keep it; here: finish, the history has no trace of the group
+  await page.getByRole('button', { name: /^Superset with/ }).click()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.getByRole('heading', { name: 'Workout saved' })).toBeVisible()
+})
+
+test('superset in the routine editor carries into the workout started from it', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Workouts' }).click()
+  await page.getByRole('button', { name: 'Create routine' }).click()
+  await page.getByLabel('Routine name').fill('Pull pair')
+  for (const [q, re] of [['barbell row', /barbell row/i], ['bicep curl', /curl/i]] as const) {
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await page.getByPlaceholder(/search/i).fill(q)
+    await page.locator('.sheet .list button', { hasText: re, hasNotText: /create/i }).first().click()
+  }
+  await page.getByRole('button', { name: /^Superset .* with/ }).click()
+  await expect(page.locator('.ex-card.grouped')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Back to Workouts' }).click()
+  await page.getByRole('button', { name: /^Start/ }).first().click()
+  await expect(page.getByRole('group', { name: /^Superset:/ })).toBeVisible()
+})

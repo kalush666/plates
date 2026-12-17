@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { addExercise, moveExercise, removeExercise, setTarget, type Routine } from '../domain/routines'
+import { addExercise, linkWithNext, moveExercise, removeExercise, setTarget, unlinkExercise, type Routine } from '../domain/routines'
 import { DEFAULT_SETTINGS, db, getSettings } from '../db/schema'
 import { getRoutine, saveRoutine } from '../db/routines'
 import type { Exercise } from '../domain/types'
@@ -44,8 +44,9 @@ export function RoutineEditor({ id, onClose }: { id: string; onClose: () => void
       {routine.exercises.map((e, i) => {
         const ex = library.get(e.exerciseId)
         const nm = ex?.name ?? 'Exercise'
+        const next = routine.exercises[i + 1]
         return (
-          <section key={e.exerciseId} className="ex-card plain" aria-label={nm}>
+          <section key={e.exerciseId} className={`ex-card plain${e.groupId ? ' grouped' : ''}`} aria-label={e.groupId ? `${nm}, superset` : nm}>
             <div className="ex-head static">
               {ex && <ExerciseThumb exercise={ex} />}
               <h2 className="grow">{nm}</h2>
@@ -61,6 +62,10 @@ export function RoutineEditor({ id, onClose }: { id: string; onClose: () => void
               <button className="tool" aria-label={`Rest ${formatClock(restSecFor(ex, restDefaultSec))}${ex?.restSec ? '' : ' (default)'} for ${nm}`} onClick={() => setRestFor(e.exerciseId)}>
                 <Glyph name="timer" />Rest {formatClock(restSecFor(ex, restDefaultSec))}
               </button>
+              {next && !(e.groupId && next.groupId === e.groupId) && (
+                <button className="tool" aria-label={`Superset ${nm} with ${library.get(next.exerciseId)?.name ?? 'next exercise'}`} onClick={() => edit((r) => linkWithNext(r, e.exerciseId, crypto.randomUUID()))}><Glyph name="link" />Superset</button>
+              )}
+              {e.groupId && <button className="tool" aria-label={`Unlink ${nm} from superset`} onClick={() => edit((r) => unlinkExercise(r, e.exerciseId))}><Glyph name="unlink" />Unlink</button>}
             </div>
           </section>
         )

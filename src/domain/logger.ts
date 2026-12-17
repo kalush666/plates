@@ -43,6 +43,7 @@ export function addSet(d: DraftWorkout, exerciseId: string, id: string, history?
   const set: WorkoutSet = {
     id, workoutId: d.workout.id, exerciseId, order,
     weightKg: seed.weightKg, reps: seed.reps, isWarmup: false, completedAt: 0,
+    ...(prev?.groupId ? { groupId: prev.groupId } : {}),
   }
   return { ...d, sets: [...d.sets, set] }
 }
@@ -109,7 +110,76 @@ export function toggleDone(d: DraftWorkout, setId: string, now: number): DraftWo
 }
 
 export function removeSet(d: DraftWorkout, setId: string): DraftWorkout {
-  return { ...d, sets: d.sets.filter((s) => s.id !== setId) }
+  return tidyGroups({ ...d, sets: d.sets.filter((s) => s.id !== setId) })
+}
+
+// --- Supersets and circuits ----------------------------------------------------------------------
+
+/** Exercise ids that sit alone in their group (a run of one), given the order and each one's group id. */
+export function loneGrouped(order: string[], groupOf: (id: string) => string | undefined): Set<string> {
+  const out = new Set<string>()
+  for (let i = 0; i < order.length; i++) {
+    const g = groupOf(order[i])
+    if (g === undefined) continue
+    const run = (j: number) => j >= 0 && j < order.length && groupOf(order[j]) === g
+    if (!run(i - 1) && !run(i + 1)) out.add(order[i])
+  }
+  return out
+}
+
+export const groupOfExercise = (d: DraftWorkout, exerciseId: string): string | undefined => d.sets.find((s) => s.exerciseId === exerciseId)?.groupId
+
+/** Drops group ids that no longer link two or more neighbouring exercises (after a removal or an unlink). */
+export function tidyGroups(d: DraftWorkout): DraftWorkout {
+  if (!d.sets.some((s) => s.groupId)) return d
+  const alone = loneGrouped(exerciseOrder(d), (id) => groupOfExercise(d, id))
+  if (!alone.size) return d
+  return { ...d, sets: d.sets.map((s) => { if (!alone.has(s.exerciseId)) return s; const { groupId: _, ...rest } = s; return rest }) }
+}
+
+/**
+ * Links an exercise with the one right after it (in workout order) into a superset, or a circuit when it
+ * joins a group that already has two or more. `groupId` is only used when neither already has a group.
+ */
+export function linkWithNext(d: DraftWorkout, exerciseId: string, groupId: string): DraftWorkout {
+  const order = exerciseOrder(d)
+  const next = order[order.indexOf(exerciseId) + 1]
+  if (order.indexOf(exerciseId) < 0 || next === undefined) return d
+  const mine = groupOfExercise(d, exerciseId), theirs = groupOfExercise(d, next)
+  const g = mine ?? theirs ?? groupId
+  const merged = new Set([exerciseId, next, ...order.filter((e) => { const x = groupOfExercise(d, e); return x !== undefined && (x === mine || x === theirs) })])
+  return { ...d, sets: d.sets.map((s) => (merged.has(s.exerciseId) ? { ...s, groupId: g } : s)) }
+}
+
+/** Takes one exercise out of its superset. A group left with one exercise dissolves. */
+export function unlinkExercise(d: DraftWorkout, exerciseId: string): DraftWorkout {
+  return tidyGroups({ ...d, sets: d.sets.map((s) => { if (s.exerciseId !== exerciseId) return s; const { groupId: _, ...rest } = s; return rest }) })
+}
+
+/** Exercises in workout order, with neighbours of the same group in one block. */
+export function exerciseBlocks(d: DraftWorkout): { groupId?: string; exerciseIds: string[] }[] {
+  const out: { groupId?: string; exerciseIds: string[] }[] = []
+  for (const id of exerciseOrder(d)) {
+    const g = groupOfExercise(d, id), last = out.at(-1)
+    if (g !== undefined && last?.groupId === g) last.exerciseIds.push(id)
+    else out.push({ ...(g !== undefined ? { groupId: g } : {}), exerciseIds: [id] })
+  }
+  return out
+}
+
+/**
+ * Rest starts after a set unless it is in the middle of a superset round: only when no later exercise of the
+ * same group still has an unfinished set. Call with the draft after the set was marked done.
+ */
+export function restAfterSet(d: DraftWorkout, setId: string): boolean {
+  const set = d.sets.find((s) => s.id === setId)
+  const g = set && groupOfExercise(d, set.exerciseId)
+  if (!set || g === undefined) return true
+  const order = exerciseOrder(d)
+  for (let i = order.indexOf(set.exerciseId) + 1; i < order.length && groupOfExercise(d, order[i]) === g; i++) {
+    if (d.sets.some((s) => s.exerciseId === order[i] && !isDone(s))) return false
+  }
+  return true
 }
 
 /** Stepper maths. Rounds to avoid 0.1+0.2 float noise; never below `min`. */
@@ -122,8 +192,9 @@ export function draftFromSets(id: string, name: string, now: number, past: Worko
   const sets = [...past].filter((s) => !s.isWarmup).sort((a, b) => a.order - b.order).map((s, i): WorkoutSet => ({
     id: newId(), workoutId: id, exerciseId: s.exerciseId, order: i,
     weightKg: s.weightKg, reps: s.reps, isWarmup: false, completedAt: 0,
+    ...(s.groupId ? { groupId: s.groupId } : {}),
   }))
-  return { ...startDraft(id, name, now), sets }
+  return tidyGroups({ ...startDraft(id, name, now), sets })
 }
 
 /** Last working set of an exercise's most recent session, from sets sorted oldest to newest. */
