@@ -173,3 +173,12 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .barbell .fill { display: block; height: 100%; background: var(--red); }
 .barbell .collar.slide { animation: plate-on 0.5s ease-out; }
 @keyframes plate-on { from { transform: translateX(120px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Progress */
+.chart { width: 100%; min-height: 220px; margin: 0.5rem 0; }
+.select { width: 100%; margin-bottom: 0.5rem; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.5rem 0; }
+.stats div { border-top: 1px solid var(--line); padding-top: 0.25rem; }
+.stats dt { color: var(--muted); font-size: 0.875rem; }
+.stats dd { margin: 0; font-size: 2rem; }
+.uplot, .uplot * { font-family: var(--font-body); }

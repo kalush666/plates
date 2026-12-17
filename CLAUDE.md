@@ -45,3 +45,4 @@ One phase at a time; commit, then stop.
 - Destructive actions (delete workout, remove set, discard) act immediately and call `useUndo()` for a 5 s undo bar.
 - Rest timer: `restEndsAt` lives on the draft row (survives reload). Done starts it from `settings.restDefaultSec`; un-doing a set leaves it running. `unlockAudio()` must run inside the Done tap (iOS).
 - Gamification: `domain/game.ts` `analyze()` derives everything from the log; `db/game.ts` `finishWorkout()` saves, writes new `unlocks` and returns the Finish summary in one transaction. PR bonus (+100) is per set that sets any record (not per kind), plus one per exercise for a best-workout-volume record.
+- Progress: `domain/progress.ts` builds one point per workout per exercise (e1RM / heaviest / volume, warm-ups ignored); `ui/Chart.tsx` wraps uPlot and reads theme colours from CSS vars. Stored kg, converted with `toDisplay` at the UI edge.

@@ -6,6 +6,7 @@ import { ensureSeed } from './db/seed'
 import { FinishSummary } from './ui/FinishSummary'
 import { History } from './ui/History'
 import { Today } from './ui/Today'
+import { Progress } from './ui/Progress'
 import { You } from './ui/You'
 import { UndoProvider } from './ui/undo'
 import { WorkoutScreen } from './ui/WorkoutScreen'
@@ -32,7 +33,7 @@ export default function App() {
           <main className="screen">
             {tab === 'Today' && <Today />}
             {tab === 'History' && <History />}
-            {tab === 'Progress' && (<><h1>{tab}</h1><p className="muted">Coming soon.</p></>)}
+            {tab === 'Progress' && <Progress />}
             {tab === 'You' && <You />}
           </main>
           <nav className="tabs" aria-label="Main">
