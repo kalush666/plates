@@ -19,7 +19,11 @@ export default function App() {
   const [summary, setSummary] = useState<Summary | null>(null)
   // undefined = still loading; null-ish row = no draft
   const draft = useLiveQuery(async () => (await db.draft.get('current')) ?? null)
-  useEffect(() => { void ensureSeed() }, [])
+  useEffect(() => {
+    void ensureSeed()
+    // Ask the browser not to evict our data. Safe to repeat; iOS may ignore it outside the installed app.
+    void navigator.storage?.persist?.()
+  }, [])
 
   if (draft === undefined) return null
   return (

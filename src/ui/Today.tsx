@@ -4,6 +4,7 @@ import { draftFromSets, startDraft } from '../domain/logger'
 import { loadGame } from '../db/game'
 import { db } from '../db/schema'
 import { recentWorkouts, saveDraft } from '../db/repo'
+import { Notices } from './Notices'
 
 export function Today() {
   const recent = useLiveQuery(() => recentWorkouts(3), [], [])
@@ -19,6 +20,7 @@ export function Today() {
   return (
     <>
       <h1>Today</h1>
+      <Notices />
       {fromFriday && left > 0 && <p className="left"><span className="num">{left}</span> <span className="muted">to go this week</span></p>}
       {recent.length > 0 && <h2 className="section">Repeat a recent workout</h2>}
       <ul className="list">

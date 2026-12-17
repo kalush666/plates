@@ -13,14 +13,17 @@ import { RestTimer } from './RestTimer'
 import { ExercisePicker } from './ExercisePicker'
 import { Stepper, type Field } from './Stepper'
 import { useUndo } from './undo'
+import { useWakeLock } from './wakeLock'
 
 export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFinished: (s: FinishSummary) => void }) {
   const offerUndo = useUndo()
+  useWakeLock()
   const names = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e.name])), [], new Map<string, string>())
   const prs = useLiveQuery(() => draftPrs(draft), [draft], new Map())
   const [editing, setEditing] = useState<{ setId: string; field: Field } | null>(null)
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState('')
+  const [name, setName] = useState(draft.workout.name)
 
   // Always read the latest draft from the DB so quick taps never overwrite each other with stale state.
   const mutate = async (fn: (d: DraftWorkout) => DraftWorkout) => {
@@ -70,8 +73,13 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
     <div className="app">
       <main className="screen">
         <input
-          className="title-input h1" aria-label="Workout name" value={draft.workout.name}
-          onChange={(e) => mutate((d) => ({ ...d, workout: { ...d.workout, name: e.target.value } }))}
+          className="title-input h1" aria-label="Workout name" value={name}
+          onChange={(e) => {
+            // Read the value now: by the time mutate() runs, React has reset the input.
+            const next = e.target.value
+            setName(next)
+            void mutate((d) => ({ ...d, workout: { ...d.workout, name: next } }))
+          }}
         />
         {exerciseOrder(draft).map((exId) => (
           <section key={exId} className="exercise">

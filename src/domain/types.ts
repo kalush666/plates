@@ -44,6 +44,7 @@ export interface Settings {
   restDefaultSec: number
   bodyweightKg?: number
   lastBackupAt?: number
+  installHintDismissed?: boolean
 }
 
 export interface Unlock {
