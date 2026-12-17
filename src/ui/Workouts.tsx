@@ -4,7 +4,7 @@ import { routineMuscles } from '../domain/routines'
 import { db } from '../db/schema'
 import { deleteRoutine, duplicateRoutine, listRoutines, saveRoutine, startRoutine } from '../db/routines'
 import { newRoutine } from '../domain/routines'
-import { Icon } from './icons'
+import { Glyph, Icon } from './icons'
 import { BuildPlan } from './BuildPlan'
 import { RoutineEditor } from './RoutineEditor'
 import { ScheduleEditor } from './ScheduleEditor'
@@ -58,7 +58,7 @@ export function Workouts() {
                 <div className="card-actions">
                   <button className="btn small" disabled={r.exercises.length === 0} onClick={() => void startRoutine(r.id)}>Start</button>
                   <button className="link" onClick={() => setEditing(r.id)}>Edit</button>
-                  <button className="icon-btn" aria-label={`More actions for ${r.name}`} aria-expanded={menu === r.id} onClick={() => setMenu(menu === r.id ? undefined : r.id)}>⋯</button>
+                  <button className="icon-btn" aria-label={`More actions for ${r.name}`} aria-expanded={menu === r.id} onClick={() => setMenu(menu === r.id ? undefined : r.id)}><Glyph name="more" /></button>
                 </div>
                 {menu === r.id && (
                   <div className="menu inline" role="menu">

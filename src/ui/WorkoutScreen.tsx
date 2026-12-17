@@ -12,6 +12,7 @@ import type { Exercise } from '../domain/types'
 import { db, getSettings } from '../db/schema'
 import { unlockAudio } from './beep'
 import { ExerciseThumb } from './ExerciseThumb'
+import { Glyph } from './icons'
 import { RestTimer } from './RestTimer'
 import { WorkoutClock } from './WorkoutClock'
 import { ExercisePicker } from './ExercisePicker'
@@ -84,7 +85,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
       <header className="topbar">
         {live ? <WorkoutClock startedAt={draft.workout.startedAt} /> : <span className="clock num">Logging</span>}
         <div className="top-actions">
-          <button className="icon-btn" aria-label="More" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
+          <button className="icon-btn" aria-label="More" aria-expanded={menu} onClick={() => setMenu(!menu)}><Glyph name="more" /></button>
           <button className="btn small" onClick={finish}>Finish</button>
         </div>
         {menu && <div className="menu" role="menu"><button role="menuitem" className="danger" onClick={() => { setMenu(false); void discard() }}>Discard workout</button></div>}
@@ -130,7 +131,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
                     ? `${sets.filter(isDone).length} ${sets.filter(isDone).length === 1 ? 'set' : 'sets'}${best && best.weightKg > 0 ? ` · ${best.weightKg} kg top` : ''}`
                     : <LastTime exerciseId={exId} muscle={ex?.muscleGroups[0]} />}</span>
                 </span>
-                <svg className={`chev${collapsed ? '' : ' open'}`} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <Glyph name="chevron" className={`chev${collapsed ? '' : ' open'}`} />
               </button>
               {!collapsed && <ExerciseSets
                 exId={exId} kind={ex?.kind} sets={sets} prs={prs}
@@ -191,9 +192,9 @@ function ExerciseSets({ exId, kind, sets, prs, onPatch, onToggle, onRemove, onAd
             <NumField value={s.weightKg} label={`Set ${i + 1} weight (kg)`} decimal max={MAX_WEIGHT} blankZero={(kind ?? 'weighted') === 'weighted'} onCommit={(n) => onPatch(s.id, { weightKg: n })} />
             <NumField value={s.reps} label={`Set ${i + 1} reps`} max={MAX_REPS} onCommit={(n) => onPatch(s.id, { reps: n })} />
             <button className="done-btn" aria-label={isDone(s) ? 'Set done, tap to undo' : 'Done'} aria-pressed={isDone(s)} onClick={() => onToggle(s.id)}>
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <Glyph name="check" />
             </button>
-            <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => onRemove(s.id)}>×</button>
+            <button className="x" aria-label={`Remove set ${i + 1}`} onClick={() => onRemove(s.id)}><Glyph name="x" /></button>
           </div>
         )
       })}

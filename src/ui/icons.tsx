@@ -22,3 +22,19 @@ export type IconName = keyof typeof PATHS
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">{PATHS[name]}</svg>
 }
+
+/** One stroke family for controls (check, x, chevron, more, plus): 20px box, 2px round strokes at any size. */
+const GLYPHS: Record<string, ReactNode> = {
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  x: <path d="M6 6l12 12M18 6L6 18" />,
+  chevron: <path d="M9 6l6 6-6 6" />,
+  more: <g stroke="none" fill="currentColor"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></g>,
+  plus: <path d="M12 5v14M5 12h14" />,
+}
+
+export function Glyph({ name, size = 20, className }: { name: keyof typeof GLYPHS; size?: number; className?: string }) {
+  return (
+    <svg className={`glyph${className ? ` ${className}` : ''}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{GLYPHS[name]}</svg>
+  )
+}

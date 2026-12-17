@@ -6,3 +6,9 @@ Also: `dist-ux/` in .gitignore; large values (99999.5 kg, 123456 reps): NumField
 Skipped: #3 Settings unit/rest options (new feature, needs owner approval).
 Not verified: tick-date crowding on real data with many workouts; the 320px layout after the wider columns (fields get about 52px each).
 Tests: typecheck, lint (only the existing react-refresh warnings), vitest 182 passed, Playwright mobile-chromium 19 passed.
+
+## 2026-12-17 Designer pass: workout screen polish
+Off: header and values sat on different column grids (1fr min-content), PR label floated over the weight, done tint was a rounded box inside the margin, three dividers lengths, glyph icons (x, dots) and a 26px check/18px chevron with different weights, "Kg" capitalised, dashed notes box, white outline on the -30/+30 buttons, resize handle.
+Changed: one grid (44 / 3 x minmax(0,1fr) / 44 / 44) shared by header and rows; set number, thumb, title, Add set share the 16px left edge; done tint bleeds to the screen edge, hairline dividers inset 16px and hidden beside tint; PR is a yellow pill beside the set number; `Glyph` SVG set (check, x, chevron, more, plus: 20px, 2px round strokes) in `ui/icons.tsx`, chevron and x share one centre axis; filled notes well, muted rest buttons. CSS in "Phase 16" block of `src/index.css`.
+Screens: /tmp/claude-0/s/712520771097/scratchpad/polish/ (before-390-dark.png, after3-390-dark.png, after3-390-light.png, after2-320-dark.png, after2-390-dark.png at 2x).
+Tests: typecheck, lint (existing warnings only), vitest, Playwright mobile-chromium 19 passed.
