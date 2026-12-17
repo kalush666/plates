@@ -53,20 +53,22 @@ Screens read as empty (Today: one button) or crowded (You: level, streak, settin
 ## Rules for every screen
 - One primary action, bottom third. At most 3 sections visible; the rest is behind a tap or its own screen.
 - Each screen answers one question: Home = what do I train today? Workouts = what are my routines? Progress = am I improving? You = level, streak, settings.
-- Hairline rows, no cards, no shadows (unchanged).
+- Look follows the Liftoff reference (see Look). This replaces the v1 rule "no cards, shadows or gradients".
 
 ## Tabs: Home, Workouts, Progress, You
 History and Today merge into Home. Settings, Data and Achievements move to sub-screens of You (rows that open a screen).
 
 ## Home (week calendar)
-- Week strip Mon to Sun. Swipe or scroll to the previous or next week (scroll-snap, one week per page). Today is selected on open; a "Today" link appears when you are on another week.
+- Week strip Sun to Sat (Liftoff's order), a check under each trained day. Swipe or scroll to the previous or next week (scroll-snap, one week per page). Today is selected on open; a "Today" link appears when you are on another week.
 - Each day shows weekday, date and a state: done (filled green), planned (ring), rest (empty), missed (muted ring).
 - Below the strip, the selected day: title (routine name, logged workout name, or "Rest day"), muscle-group chips, a compact exercise list, one action.
   - Today, planned: Start workout (pre-filled from the routine). Today, rest: Start empty workout, Choose routine.
   - Future: Choose routine (sets a one-off plan for that date).
   - Past, done: summary (time, sets, volume, PRs), Edit, and tap an exercise to see its sets. Past, not done: Log it.
 - Friday "to go this week" stays as one number above the strip.
-- Muscle groups come from the routine's exercises (planned) or the logged sets (done). Chips only; a body diagram is a later option.
+- Muscle groups come from the routine's exercises (planned) or the logged sets (done). Shown as front and back SVG body figures with worked zones highlighted, on the day card and as small thumbnails in a two-week history grid (Liftoff's "Memories") on You. Text chips under the figures for accessibility.
+- A sticky "Start a workout" button stays at the bottom of Home. A day with nothing planned shows a "Create schedule" card.
+- Day card for a finished workout: name, Complete, duration, total volume, body figures.
 
 ## Workouts tab (manage routines)
 - List: name, muscle chips, exercise count. Actions: New routine, Import.
@@ -75,6 +77,12 @@ History and Today merge into Home. Settings, Data and Achievements move to sub-s
 - Weekly schedule: seven rows, weekday to routine or rest. Home reads it; a per-date choice overrides it.
 - Import: Strong/Hevy CSV (existing flow) adds history; offer "Create routines from these workouts" grouped by workout name.
 
+## Look (Liftoff reference, chosen)
+Dark-first navy surface (light theme kept), card panels for day, routine and summary blocks, large filled primary buttons with a lower edge, rounded corners, friendly type. Keep: Barlow Condensed numbers, Atkinson body, plate colours as accents, WCAG AA contrast, 44pt targets, reduced motion. Skip Liftoff's store, coins, quests, ranks, feeds, friends and nutrition.
+
+## Week start
+Sunday. Streak weeks, "to go this week" and the strip all use Sunday to Saturday. This changes `domain/streak.ts`, its tests and the CLAUDE.md rule; done in Phase 11 with a migration-free recalculation (state is derived).
+
 ## Data changes (Dexie v2)
 - templates: existing table, used now (id, name, exercises[{exerciseId, targetSets, targetReps}]).
 - settings.schedule: {mon..sun: templateId | null}.
@@ -82,11 +90,11 @@ History and Today merge into Home. Settings, Data and Achievements move to sub-s
 - Game state stays derived from the log. Routines and plans never affect XP.
 
 ## Phases
-9 design refresh and new tab shell (You split into sub-screens); 10 routines: data, Workouts tab, editor, import-to-routines; 11 weekly schedule and Home week calendar; 12 muscle chips, past-day view and edit, polish, E2E, ship.
+9 look refresh (dark-first theme, cards, buttons) and new tab shell (You split into sub-screens); 10 routines: data, Workouts tab, editor, import-to-routines; 11 weekly schedule, Sunday week start and Home week calendar; 12 body figures, past-day view and edit, history grid, polish, E2E, ship; 13 "Build my plan" (a few questions generate routines and a schedule).
 One phase at a time; commit, then stop.
 
 ## Not included
-No recommendation engine beyond the schedule (chosen). Suggested weights, muscle-recovery picks and a body diagram are possible later phases.
+Beyond "Build my plan" (phase 13) there is no recommendation engine. Suggested weights and muscle-recovery picks are possible later phases.
 
 ## Research notes
-Searches found two different apps called Liftoff and nothing confirming their calendar or recommendation features, so this follows your description plus general patterns, not a copy of Liftoff's screens. Patterns used: [home screen shows today's plan and one start action](https://superside.com/blog/ux-design-principles-fitness-apps), [home should not overwhelm with choices or data](https://madegooddesigns.com/fitness-app-design/), [design for use one-handed mid-set](https://screensdesign.com/articles/workout-tracker-app-design-examples/), [return users to the active session](https://developer.apple.com/design/human-interface-guidelines/workouts.md). Existing apps with a weekly planner or Schedule tab (e.g. [Weekly Gym Planner](https://apps.apple.com/us/app/-/id6746048070), [GroLift](https://apps.apple.com/app/id6825001977)) are the closest match to the calendar.
+Web searches could not confirm Liftoff's features, so the design follows your description, your four Liftoff screenshots (Home week strip with day card and body figures, Profile history grid, Workouts with Build my plan and Routines) and general patterns. Patterns used: [home screen shows today's plan and one start action](https://superside.com/blog/ux-design-principles-fitness-apps), [home should not overwhelm with choices or data](https://madegooddesigns.com/fitness-app-design/), [design for use one-handed mid-set](https://screensdesign.com/articles/workout-tracker-app-design-examples/), [return users to the active session](https://developer.apple.com/design/human-interface-guidelines/workouts.md). Existing apps with a weekly planner or Schedule tab (e.g. [Weekly Gym Planner](https://apps.apple.com/us/app/-/id6746048070), [GroLift](https://apps.apple.com/app/id6825001977)) are the closest match to the calendar.
