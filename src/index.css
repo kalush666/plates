@@ -682,3 +682,17 @@ label.row.static.setting {
 .stack { overflow-wrap: anywhere; }
 .edit-row .num-in, .search.num-in.edit { width: clamp(3.5rem, 18vw, 5rem); }
 .edit-head span:nth-child(2), .edit-head span:nth-child(3) { width: clamp(3.5rem, 18vw, 5rem); }
+
+/* Batch A: exercise tools row, history sheet */
+.ex-tools { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0 0 4px; }
+.tool { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--link); font: 700 0.9375rem var(--font-body); }
+.tool .glyph { color: currentColor; }
+.hist { margin-top: 0; }
+.hist-sess { padding: 10px 0; }
+.hist-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.hist-sets { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.hist-sets li { display: inline-flex; align-items: baseline; gap: 4px; font-size: 1.0625rem; }
+.hist-sets li.warm { color: var(--muted); }
+.hist-sets .pr-pill { align-self: center; }
+.row-actions { display: flex; align-items: center; gap: 8px; }
+.row-actions .select-wrap { flex: 1; }

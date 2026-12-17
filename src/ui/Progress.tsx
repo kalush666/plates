@@ -4,7 +4,8 @@ import { db, getSettings } from '../db/schema'
 import { exerciseSeries, seriesStats, weeklyCounts, type Metric } from '../domain/progress'
 import { toDisplay } from '../domain/units'
 import { Chart } from './Chart'
-import { Icon } from './icons'
+import { ExerciseHistorySheet } from './ExerciseHistorySheet'
+import { Glyph, Icon } from './icons'
 import { Select } from './Select'
 
 const METRICS: { id: Metric; label: string }[] = [
@@ -20,6 +21,7 @@ export function Progress() {
   })
   const [picked, setPicked] = useState<string>()
   const [metric, setMetric] = useState<Metric>('e1rm')
+  const [historyOf, setHistoryOf] = useState<string>()
 
   const exercise = data && (data.logged.find((e) => e.id === picked) ?? data.logged[0])
   const unit = data?.settings.unit ?? 'kg'
@@ -53,9 +55,12 @@ export function Progress() {
       <p className="muted">Goal: {data.settings.weeklyGoal} a week</p>
 
       <h2 className="section">Exercise</h2>
-      <Select className="block" aria-label="Exercise" value={exercise?.id ?? ''} onChange={(e) => setPicked(e.target.value)}>
-        {data.logged.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-      </Select>
+      <div className="row-actions">
+        <Select aria-label="Exercise" value={exercise?.id ?? ''} onChange={(e) => setPicked(e.target.value)}>
+          {data.logged.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+        </Select>
+        {exercise && <button className="pill" onClick={() => setHistoryOf(exercise.id)}><Glyph name="history" size={18} />History</button>}
+      </div>
       <div className="chips" role="group" aria-label="Metric">
         {METRICS.map((m) => <button key={m.id} className="chip" aria-pressed={m.id === metric} onClick={() => setMetric(m.id)}>{m.label}</button>)}
       </div>
@@ -76,6 +81,7 @@ export function Progress() {
           <p className="muted">Log this exercise with a weight and its chart appears here.</p>
         </section>
       )}
+      {historyOf && <ExerciseHistorySheet exerciseId={historyOf} onClose={() => setHistoryOf(undefined)} />}
     </>
   )
 }

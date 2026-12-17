@@ -17,6 +17,7 @@ import { Glyph } from './icons'
 import { RestTimer } from './RestTimer'
 import { WorkoutClock } from './WorkoutClock'
 import { ExercisePicker } from './ExercisePicker'
+import { ExerciseHistorySheet } from './ExerciseHistorySheet'
 import { MAX_REPS, MAX_WEIGHT, NumField } from './NumField'
 import { useUndo } from './undo'
 import { useWakeLock } from './wakeLock'
@@ -30,6 +31,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   const [menu, setMenu] = useState(false)
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [picking, setPicking] = useState(false)
+  const [history, setHistory] = useState<string>()
   const [error, setError] = useState('')
   const [name, setName] = useState(draft.workout.name)
   const [notes, setNotes] = useState(draft.workout.notes)
@@ -136,6 +138,9 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
                 </span>
                 <Glyph name="chevron" className={`chev${collapsed ? '' : ' open'}`} />
               </button>
+              {!collapsed && <div className="ex-tools">
+                <button className="tool" onClick={() => setHistory(exId)}><Glyph name="history" />History</button>
+              </div>}
               {!collapsed && <ExerciseSets
                 exId={exId} kind={ex?.kind} unit={unit} sets={sets} prs={prs}
                 onPatch={(id, patch) => mutate((d) => updateSet(d, id, patch))}
@@ -158,6 +163,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
       <footer className="actions">
         <button className="btn wide" onClick={() => setPicking(true)}><Glyph name="plus" size={18} />Add exercise</button>
       </footer>
+      {history && <ExerciseHistorySheet exerciseId={history} onClose={() => setHistory(undefined)} />}
       {picking && <ExercisePicker onPick={pick} onClose={() => setPicking(false)} />}
     </div>
   )

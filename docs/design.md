@@ -148,3 +148,8 @@ Workouts: routine rows 64px with thumbnails; Progress and You: same scale, cards
 - Previous column shows last session's same set (tap to copy).
 - Build in two steps: (1) Home plus the size scale across the app, review screenshots; (2) workout screen.
 - Status: design awaiting final approval before step 1 starts.
+
+## Batch A features (approved ideas)
+
+### Exercise history (idea 1)
+Sheet (`ui/ExerciseHistory.tsx`, lazy-loaded so uPlot only loads on open) with records (est. 1RM, heaviest, best volume in the display unit), an e1RM chart and every past session newest first: date, workout name, volume, each set as `weight × reps`, `@RPE` when logged, a PR pill where that set set a record then, `W` for warm-ups. Entry: "History" in the tools row of an expanded exercise on the workout screen, and a History pill next to the exercise picker on Progress. Pure logic in `domain/history.ts` (reuses `findPrs`), read-only query in `db/history.ts`, no schema change.

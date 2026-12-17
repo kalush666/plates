@@ -33,6 +33,9 @@ const GLYPHS: Record<string, ReactNode> = {
   back: <path d="M15 6l-6 6 6 6" />,
   up: <path d="M6 15l6-6 6 6" />,
   down: <path d="M6 9l6 6 6-6" />,
+  history: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+  timer: <><circle cx="12" cy="13.5" r="7" /><path d="M12 10v3.5l2.25 1.5M9.5 3h5" /></>,
+  plates: <><path d="M3 12h18" /><rect x="6" y="6" width="3.5" height="12" rx="1" /><rect x="14.5" y="6" width="3.5" height="12" rx="1" /></>,
   lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
 }
 
