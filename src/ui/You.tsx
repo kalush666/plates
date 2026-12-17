@@ -14,11 +14,13 @@ import { StreakCalendar } from './StreakCalendar'
 import { RecapScreen } from './RecapScreen'
 import { BodyScreen } from './BodyScreen'
 import { Shortcuts } from './Shortcuts'
+import { Quests } from './Quests'
 import { Glyph, Icon, type IconName } from './icons'
 
-type View = 'main' | 'streak' | 'recap' | 'body' | 'shortcuts' | 'settings' | 'data' | 'achievements' | 'credits'
+type View = 'main' | 'streak' | 'recap' | 'body' | 'shortcuts' | 'quests' | 'settings' | 'data' | 'achievements' | 'credits'
 const ROWS: { view: Exclude<View, 'main'>; label: string; icon: IconName }[] = [
   { view: 'achievements', label: 'Achievements', icon: 'trophy' },
+  { view: 'quests', label: 'Quests and medals', icon: 'medal' },
   { view: 'streak', label: 'Streak calendar', icon: 'flame' },
   { view: 'recap', label: 'Weekly recap', icon: 'calendar' },
   { view: 'body', label: 'Body', icon: 'body' },
@@ -47,6 +49,7 @@ export function You() {
         {view === 'streak' && <StreakCalendar current={streak.current} longest={streak.longest} />}
         {view === 'recap' && <RecapScreen />}
         {view === 'body' && <BodyScreen />}
+        {view === 'quests' && <Quests />}
         {view === 'shortcuts' && <Shortcuts />}
         {view === 'settings' && <Settings settings={settings} />}
         {view === 'data' && <DataSection onImport={setCsv} />}

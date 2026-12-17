@@ -80,6 +80,9 @@ export interface FinishSummary {
   levelBefore: number
   levelAfter: number
   unlocked: string[]
+  /** Weekly quests this workout completed, and medals it earned. Added by `finishWorkout`. */
+  quests?: { id: string; title: string }[]
+  medals?: string[]
 }
 
 /** What the Finish screen shows: the new workout's gains relative to the log without it. */

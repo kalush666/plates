@@ -65,30 +65,30 @@ STATUS: DONE (commit 1f7983c)
 - Effort: S to M. Risks: no push notifications in an installable iOS PWA when closed (Web Push needs a server, which the project forbids), so reminders are in-app only.
 
 ## 11. Body weight and measurements log (optional photos)
-STATUS: PARTIAL (weight and measurements shipped, commit PENDING; photos not built: Blobs cannot go into the JSON backup and would silently be lost on restore, iOS may evict IndexedDB)
+STATUS: PARTIAL (weight and measurements shipped, commit d25ec69; photos not built: Blobs cannot go into the JSON backup and would silently be lost on restore, iOS may evict IndexedDB)
 - Why: JEFIT and Fitbod track body weight, and `settings.bodyweightKg` already feeds assisted lifts and bodyweight-ratio achievements; a log makes that value live and shows a trend chart.
 - Changes: domain: `BodyEntry {date, weightKg, waist?, chest?, ...}` and a trend selector. db: new table (Dexie v3), included in backup (optional field). ui: Progress or You sub-screen, chart via existing `Chart.tsx`. Photos: stored as Blobs in IndexedDB, only if the owner wants them.
 - Effort: M (L with photos). Risks: photos grow storage and backup JSON size (need separate zip or skip photos in JSON); iOS may evict IndexedDB if `persist()` is denied.
 
 ## 12. Smart suggestions: next weight and deload hint
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit a6fbc2b)
 - Why: Strong/Hevy pre-fill last numbers; Fitbod suggests progressions. A simple, deterministic double-progression rule (hit top of rep range on all sets, so +2.5 kg) shown as a muted "Try 82.5" hint in the Previous column area keeps it explainable and offline. Complements Build my plan.
 - Changes: domain: `suggestNext(lastSets, targetReps, increment)` pure and tested; a deload hint after 3 stalled sessions. ui: hint text, tap to apply. No db change.
 - Effort: M. Risks: must never overwrite the typed value silently; routine targets (`targetReps`) are a single number, not a range, so a range field may be needed.
 
 ## 13. Backup that is easier to trust: auto export and iCloud-friendly file
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit 62e59f9)
 - Why: Offline-only data on iOS can be evicted or lost with the device. Current backup is manual share sheet plus a 7-day nudge.
 - Changes: domain: add an optional Apple-Health-style CSV/JSON export of workouts (date, duration, volume) alongside the existing Strong CSV and backup JSON; ui: "Backup after every finished workout?" toggle that opens the share sheet from the Finish summary with one tap; show last backup age prominently. File System Access API is not available on iOS Safari, so it stays share-sheet based.
 - Effort: S. Risks: cannot write silently to Files on iOS; every backup needs a tap. Apple Health cannot be written from a PWA.
 
 ## 14. Home Screen widgets and Shortcuts alternative
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit fd535ab)
 - Why: A lock-screen "streak" or "today's workout" widget would suit the streak focus, but PWAs cannot ship iOS widgets. Documented here so the loop does not retry it; an in-app alternative is a pinned "Today" deep link (`/#start`) users can add via the iOS Shortcuts app to open the app straight into the workout.
 - Changes: ui: hash route handling for `#start` and `#rest-day`; no domain change.
 - Effort: S. Risks: native widgets are impossible without an iOS wrapper app (out of scope: no backend, no store).
 
 ## 15. Quests and medals (owner declined earlier)
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit PENDING)
 - Why: Mentioned only for completeness. Not recommended. The existing ~20 achievements plus the day streak already cover the gamification the owner wants; revisit only if the owner asks.
 - Effort: L.

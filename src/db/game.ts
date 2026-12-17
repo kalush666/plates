@@ -2,6 +2,8 @@ import { analyze, summarize, type FinishSummary, type GameState } from '../domai
 import { isDone, type DraftWorkout } from '../domain/logger'
 import { findPrs, type PrDetail, type PrResult } from '../domain/pr'
 import type { PrKind } from '../domain/types'
+import { medalsEarned, newlyDone } from '../domain/quests'
+import { loadQuests } from './quests'
 import { db, getSettings, type PlatesDB } from './schema'
 
 /** Derive the whole game state from the stored log. Nothing but unlock timestamps is cached. */
@@ -20,6 +22,7 @@ export async function finishWorkout(f: DraftWorkout, d: PlatesDB = db, clock = f
   return d.transaction('rw', [d.workouts, d.sets, d.draft, d.exercises, d.settings, d.unlocks, d.restDays], async () => {
     const now = clock
     const before = await loadGame(d, now)
+    const questsBefore = await loadQuests(d, now)
     await d.workouts.put(f.workout)
     await d.sets.bulkPut(f.sets)
     await d.draft.delete('current')
@@ -27,7 +30,11 @@ export async function finishWorkout(f: DraftWorkout, d: PlatesDB = db, clock = f
     const have = new Set(await d.unlocks.toCollection().primaryKeys() as string[])
     const summary = summarize(before, after, f.workout.id, f.sets, have)
     await d.unlocks.bulkPut(summary.unlocked.map((achievementId) => ({ achievementId, unlockedAt: now })))
-    return summary
+    // Weekly quests and medals: a layer on top of the game, derived the same way.
+    const questsAfter = await loadQuests(d, now)
+    const medals = medalsEarned(questsAfter.stats).filter((id) => !have.has(id))
+    await d.unlocks.bulkPut(medals.map((achievementId) => ({ achievementId, unlockedAt: now })))
+    return { ...summary, quests: newlyDone(questsBefore, questsAfter).map((n) => ({ id: n.quest.id, title: n.quest.title })), medals }
   })
 }
 

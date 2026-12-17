@@ -29,7 +29,9 @@ describe('applyImport', () => {
     expect(w.unlocked).toContain('first-workout')
     expect(w.prCount).toBeGreaterThan(0) // 140 lb-run beats 135 on the later bench day
     expect((await d.exercises.where('name').equals('Sled Push').first())?.isCustom).toBe(true)
-    expect(await d.unlocks.count()).toBe(w.unlocked.length)
+    const unlocks = await d.unlocks.toArray()
+    expect(unlocks.filter((u) => !u.achievementId.startsWith('medal-'))).toHaveLength(w.unlocked.length)
+    expect(unlocks.some((u) => u.achievementId === 'medal-quest-1')).toBe(true) // medals earned by the history are recorded silently
   })
   it('re-importing the same file changes nothing', async () => {
     const d = await fresh()

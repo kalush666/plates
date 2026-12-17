@@ -29,7 +29,12 @@ describe('finishWorkout', () => {
     const s2 = await finishWorkout(finalize(workout('w2', 3000, 65), 4000)!, d)
     expect(s2.prs).toHaveLength(2) // set record + workout volume
     expect(s2.unlocked).toEqual(['pr-1']) // first-workout is not celebrated twice
-    expect(await d.unlocks.count()).toBe(2)
+    expect((await d.unlocks.toArray()).filter((u) => !u.achievementId.startsWith('medal-'))).toHaveLength(2)
+    // Quests and medals ride along: the PR in w2 completes this week's "Set a personal record" quest, which earns the first medal once.
+    expect(s1.quests).toEqual([])
+    expect(s2.quests).toEqual([{ id: 'prs', title: 'Set a personal record' }])
+    expect(s1.medals).toEqual([])
+    expect(s2.medals).toEqual(['medal-quest-1'])
     expect((await loadGame(d, 5000)).totalXp).toBe(63 + 263)
   })
 })

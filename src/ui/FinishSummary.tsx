@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { saveWorkoutAsRoutine } from '../db/routines'
 import { ACHIEVEMENTS } from '../domain/achievements'
+import { MEDALS } from '../domain/quests'
 import type { FinishSummary as Summary } from '../domain/game'
 import type { PrKind } from '../domain/types'
 import { db, getSettings } from '../db/schema'
@@ -57,13 +58,25 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
             </ul>
           </section>
         )}
-        {summary.unlocked.length > 0 && (
+        {(summary.quests?.length ?? 0) > 0 && (
+          <section>
+            <h2 className="section">Quest complete</h2>
+            <ul className="list flat">
+              {summary.quests!.map((q) => <li key={q.id} className="row static"><Icon name="quest" size={24} /><span className="stack grow"><span className="t">{q.title}</span><span className="muted s">Weekly quest</span></span></li>)}
+            </ul>
+          </section>
+        )}
+        {(summary.unlocked.length > 0 || (summary.medals?.length ?? 0) > 0) && (
           <section>
             <h2 className="section">Unlocked</h2>
             <ul className="list flat">
               {summary.unlocked.map((id) => {
                 const a = ACHIEVEMENTS.find((x) => x.id === id)!
                 return <li key={id} className="row static"><Icon name="trophy" size={24} /><span className="stack grow"><span className="t">{a.name}</span><span className="muted s">{a.description}</span></span></li>
+              })}
+              {summary.medals?.map((id) => {
+                const m = MEDALS.find((x) => x.id === id)!
+                return <li key={id} className="row static"><Icon name="medal" size={24} /><span className="stack grow"><span className="t">{m.name}</span><span className="muted s">{m.description}</span></span></li>
               })}
             </ul>
           </section>

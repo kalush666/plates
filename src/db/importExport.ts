@@ -3,6 +3,8 @@ import { encodeBackup, type BackupData } from '../domain/backup'
 import { normalize } from '../domain/exercises'
 import type { ImportPlan } from '../domain/importer'
 import { loadGame } from './game'
+import { medalsEarned } from '../domain/quests'
+import { loadQuests } from './quests'
 import { db, getSettings, type PlatesDB } from './schema'
 
 const ALL = (d: PlatesDB) => [d.exercises, d.workouts, d.sets, d.templates, d.settings, d.unlocks, d.restDays, d.plan, d.body]
@@ -82,6 +84,8 @@ export async function applyImport(plan: ImportPlan, d: PlatesDB = db, now = Date
     const have = new Set((await d.unlocks.toCollection().primaryKeys()) as string[])
     const unlocked = ACHIEVEMENTS.filter((a) => a.test(after.stats) && !have.has(a.id)).map((a) => a.id)
     await d.unlocks.bulkPut(unlocked.map((achievementId) => ({ achievementId, unlockedAt: now })))
+    // Medals earned by the imported history are recorded silently, like achievements.
+    await d.unlocks.bulkPut(medalsEarned((await loadQuests(d, now)).stats).filter((id) => !have.has(id)).map((achievementId) => ({ achievementId, unlockedAt: now })))
     const times = plan.workouts.map((w) => w.startedAt)
     return {
       workouts: plan.workouts.length, sets: plan.sets.length,

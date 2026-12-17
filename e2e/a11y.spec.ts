@@ -73,7 +73,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await tab('Workouts'); await screen(page, 'Workouts (empty)')
     await tab('Progress'); await screen(page, 'Progress (empty)')
     await tab('You'); await screen(page, 'You')
-    for (const n of ['Achievements', 'Streak calendar', 'Weekly recap', 'Body', 'Settings', 'Data', 'Shortcuts', 'Credits']) {
+    for (const n of ['Achievements', 'Streak calendar', 'Weekly recap', 'Body', 'Quests and medals', 'Settings', 'Data', 'Shortcuts', 'Credits']) {
       await page.getByRole('button', { name: n }).click(); await screen(page, n)
       await page.getByRole('button', { name: 'Back to You' }).click()
     }
@@ -150,6 +150,8 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.keyboard.press('Escape')
     await tab('You'); await screen(page, 'You (with data)')
     await page.getByRole('button', { name: 'Achievements' }).click(); await screen(page, 'Achievements (with data)')
+    await page.getByRole('button', { name: 'Back to You' }).click()
+    await page.getByRole('button', { name: 'Quests and medals' }).click(); await screen(page, 'Quests and medals (with data)')
     await page.getByRole('button', { name: 'Back to You' }).click()
     await page.getByRole('button', { name: 'Data' }).click(); await expect(page.getByText('Not backed up yet')).toBeVisible(); await screen(page, 'Data (never backed up)')
     await page.getByRole('button', { name: 'Back up now' }).click(); await expect(page.getByText('Last backup today')).toBeVisible(); await screen(page, 'Data (backed up)')
@@ -235,7 +237,7 @@ test('320px wide with 200% text: nothing scrolls sideways or is cut off', async 
   await overflow('Workouts with routines')
   await tab('Progress'); await overflow('Progress')
   await tab('You'); await overflow('You')
-  for (const n of ['Streak calendar', 'Weekly recap', 'Body', 'Settings', 'Data', 'Shortcuts', 'Credits']) {
+  for (const n of ['Streak calendar', 'Weekly recap', 'Body', 'Quests and medals', 'Settings', 'Data', 'Shortcuts', 'Credits']) {
     await page.getByRole('button', { name: n }).click(); await overflow(n)
     await page.getByRole('button', { name: 'Back to You' }).click()
   }
@@ -396,5 +398,31 @@ for (const scheme of ['dark', 'light'] as const) {
     }
     await expect(page.getByRole('button', { name: /Try 62.5 kg/ })).toBeVisible()
     await screen(page, 'Workout with a next-weight hint')
+  })
+}
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`finish summary with a completed quest and a medal passes the checks (${scheme})`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/')
+    const nav = page.getByRole('navigation', { name: 'Main' })
+    await nav.getByRole('button', { name: 'You' }).click()
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByLabel('Weekly goal').fill('1')
+    await nav.getByRole('button', { name: 'Home' }).click()
+    await page.getByRole('button', { name: 'Start workout' }).click()
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await pickBench(page)
+    await page.getByLabel('Set 1 weight (kg)').fill('60')
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Set done, tap to undo' })).toBeVisible()
+    await page.getByRole('button', { name: 'Finish' }).click()
+    await expect(page.getByRole('heading', { name: 'Quest complete' })).toBeVisible()
+    await screen(page, 'Finish with a quest and a medal')
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    await nav.getByRole('button', { name: 'You' }).click()
+    await page.getByRole('button', { name: 'Quests and medals' }).click()
+    await screen(page, 'Quests with a done quest and a medal')
   })
 }

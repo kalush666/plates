@@ -810,3 +810,11 @@ label.row.static.setting {
 .link-url { word-break: break-all; font-family: ui-monospace, monospace; }
 .steps { padding-left: 1.25rem; margin: 0.5rem 0; }
 .steps li { margin: 0.5rem 0; }
+
+/* quests */
+.quest .stack { gap: 6px; }
+.quest .bar { display: block; height: 6px; border-radius: 3px; background: var(--hair); overflow: hidden; }
+.quest .bar > span { display: block; height: 100%; background: var(--blue); }
+.quest.got .bar > span { background: var(--green); }
+.quest .num-s { font: 600 1rem var(--font-num); flex: none; }
+.section .s { font: 400 0.875rem var(--font-body); margin-left: 6px; }
