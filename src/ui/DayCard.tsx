@@ -11,6 +11,7 @@ import { deleteWorkout, restoreWorkout, saveDraft } from '../db/repo'
 import { listRoutines, startRoutine } from '../db/routines'
 import { setPlan, toggleRestDay } from '../db/schedule'
 import { BodyFigure } from './BodyFigure'
+import { ExerciseThumb } from './ExerciseThumb'
 import { useUndo } from './undo'
 import { WorkoutEditor } from './WorkoutEditor'
 
@@ -85,6 +86,13 @@ export function DayCard({ date, today }: { date: string; today: string }) {
               {isPast ? 'Missed · ' : ''}{planned.exercises.length} exercises
               {routineMuscles(planned, exercises).length > 0 && ` · ${routineMuscles(planned, exercises).slice(0, 4).join(', ')}`}
             </p>
+            <ul className="mini-list">
+              {planned.exercises.slice(0, 4).map((pe) => {
+                const ex = exercises.find((e) => e.id === pe.exerciseId)
+                return ex ? <li key={pe.exerciseId}><ExerciseThumb exercise={ex} /><span className="mini-name">{ex.name}</span><small className="muted">{pe.targetSets}×{pe.targetReps}</small></li> : null
+              })}
+              {planned.exercises.length > 4 && <li className="muted">+{planned.exercises.length - 4} more</li>}
+            </ul>
             <div className="card-actions">
               {isToday && <button className="btn" onClick={() => void startRoutine(planned.id)}>Start {planned.name}</button>}
               <button className="link" onClick={() => setChoosing(true)}>Change</button>

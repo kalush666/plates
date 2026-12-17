@@ -5,6 +5,7 @@ import { dayKey } from '../domain/streak'
 import { loadGame } from '../db/game'
 import { saveDraft } from '../db/repo'
 import { db } from '../db/schema'
+import { RecentWorkouts } from './RecentWorkouts'
 import { DayCard } from './DayCard'
 import { LevelBadge } from './LevelBadge'
 import { Notices } from './Notices'
@@ -20,10 +21,11 @@ export function Home() {
   return (
     <>
       {game && <LevelBadge game={game} />}
-      <Notices />
       {fromFriday && left > 0 && <p className="left"><span className="num">{left}</span> <span className="muted">to go this week</span></p>}
       <WeekStrip today={today} selected={selected} onSelect={setSelected} />
       <DayCard date={selected} today={today} />
+      <RecentWorkouts onSelect={setSelected} />
+      <Notices />
       <div className="bottom-action"><button className="btn" onClick={startEmpty}>Start workout</button></div>
     </>
   )

@@ -13,7 +13,7 @@ export function LevelBadge({ game }: { game: GameState }) {
         <Barbell fraction={level.fraction} />
       </div>
       <div className="flame" role="img" aria-label={`${streak.current} day streak`}>
-        <Icon name="flame" size={28} />
+        <Icon name="flame" size={22} />
         <span className="num">{streak.current}</span>
       </div>
     </div>

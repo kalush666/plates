@@ -17,7 +17,7 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
     <div className="app">
       <main className="screen">
         <h1>Workout saved</h1>
-        <p className="big"><span className="num">+{summary.xp}</span> <span className="muted">XP</span></p>
+        <div className="card hero-xp"><span className="num">+{summary.xp}</span><span className="muted">XP earned</span></div>
         {leveledUp && (
           <section>
             <h2 className="section">Level {summary.levelAfter}</h2>
@@ -48,7 +48,7 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
             </ul>
           </section>
         )}
-        <button className="link" disabled={saved} onClick={async () => setSaved(!!(await saveWorkoutAsRoutine(summary.workoutId)))}>{saved ? 'Saved as routine' : 'Save as routine'}</button>
+        <button className="btn tonal wide" disabled={saved} onClick={async () => setSaved(!!(await saveWorkoutAsRoutine(summary.workoutId)))}>{saved ? 'Saved as routine' : 'Save as routine'}</button>
       </main>
       <footer className="actions"><button className="btn" onClick={onClose}>Done</button></footer>
     </div>
