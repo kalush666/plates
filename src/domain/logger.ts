@@ -52,6 +52,11 @@ export function updateSet(d: DraftWorkout, setId: string, patch: Partial<Pick<Wo
   return { ...d, sets: d.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) }
 }
 
+/** Applies weight and/or reps to this exercise's sets that are not done yet. Used only from an explicit tap on a suggestion. */
+export function patchOpenSets(d: DraftWorkout, exerciseId: string, patch: Partial<Pick<WorkoutSet, 'weightKg' | 'reps'>>): DraftWorkout {
+  return { ...d, sets: d.sets.map((s) => (s.exerciseId === exerciseId && !isDone(s) ? { ...s, ...patch } : s)) }
+}
+
 /** Set type. Warm-up sets `isWarmup` (no XP); drop and failure keep it false and are stored as `setType`. */
 export function setSetType(d: DraftWorkout, setId: string, type: SetType): DraftWorkout {
   return {

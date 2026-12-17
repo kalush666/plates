@@ -67,6 +67,10 @@ export function Settings({ settings }: { settings: SettingsData }) {
           <span className="stack"><span className="t">Log effort (RPE)</span><span className="muted s">Adds an RPE 6 to 10 row under each set</span></span>
           <span className="track" aria-hidden="true"><span className="knob" /></span>
         </button></li>
+        <li><button className="row static setting switch" role="switch" aria-checked={settings.suggestions !== false} onClick={() => void saveSettings({ suggestions: settings.suggestions === false })}>
+          <span className="stack"><span className="t">Suggest next weight</span><span className="muted s">A tappable hint above the sets. Nothing changes until you tap it</span></span>
+          <span className="track" aria-hidden="true"><span className="knob" /></span>
+        </button></li>
       </ul>
 
       <h2 className="section">Plate calculator</h2>

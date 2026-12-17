@@ -49,3 +49,15 @@ describe('finish / delete / undo', () => {
     expect(await lastSeed('nothing', d)).toBeUndefined()
   })
 })
+
+describe('recentSessions', () => {
+  it('returns the last n sessions, newest first, without warm-ups', async () => {
+    const d = fresh()
+    for (const [i, w] of [60, 62.5, 65, 67.5, 70].entries()) await saveFinished(finished(`w${i}`, 1000 * (i + 1), w), d)
+    const { recentSessions } = await import('./repo')
+    const s = await recentSessions('bench', 3, d)
+    expect(s.map((x) => x[0].weightKg)).toEqual([70, 67.5, 65])
+    expect(s[0]).toHaveLength(2)
+    expect(await recentSessions('nope', 3, d)).toEqual([])
+  })
+})

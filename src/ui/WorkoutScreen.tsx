@@ -1,14 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Fragment, useState } from 'react'
 import {
-  addSet, adjustRest, doneTime, exerciseBlocks, exerciseOrder, groupOfExercise, linkWithNext, restAfterSet, splitBefore, finalize, isDone, removeSet, setRpe, setsFor, startRest, stopRest, toggleDone, updateSet,
+  addSet, adjustRest, patchOpenSets, doneTime, exerciseBlocks, exerciseOrder, groupOfExercise, linkWithNext, restAfterSet, splitBefore, finalize, isDone, removeSet, setRpe, setsFor, startRest, stopRest, toggleDone, updateSet,
   type DraftWorkout,
 } from '../domain/logger'
 import type { WorkoutSet } from '../domain/types'
 import { draftPrDetails, finishWorkout } from '../db/game'
 import { describePr, headlinePrs } from '../domain/prText'
 import type { PrDetail } from '../domain/pr'
-import { clearDraft, getDraft, lastSeed, lastSets, saveDraft } from '../db/repo'
+import { clearDraft, getDraft, lastSeed, lastSets, recentSessions, saveDraft } from '../db/repo'
 import type { FinishSummary } from '../domain/game'
 import type { Exercise } from '../domain/types'
 import { DEFAULT_SETTINGS, db, getSettings } from '../db/schema'
@@ -25,6 +25,7 @@ import { setNoteText, setTypeLabel, setTypeMark, setTypeOf } from '../domain/set
 import { PlateCalculator } from './PlateCalculator'
 import { RestSheet } from './RestSheet'
 import { restSecFor } from '../domain/rest'
+import { incrementFor, suggestNext, suggestionText } from '../domain/suggest'
 import { formatClock } from '../domain/logger'
 import { kitFor } from '../domain/plates'
 import { MAX_REPS, MAX_WEIGHT, NumField } from './NumField'
@@ -186,6 +187,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
                 exId={exId} kind={ex?.kind} unit={unit} sets={sets} prs={prs}
                 onPatch={(id, patch) => mutate((d) => updateSet(d, id, patch))}
                 onToggle={toggle} onRemove={remove} onAdd={() => pick(exId)} onDetail={setDetail} showRpe={!!settings.showRpe} burstId={burst?.id}
+                suggest={settings.suggestions !== false} onApply={(patch) => mutate((d) => patchOpenSets(d, exId, patch))}
                 onRpe={(id, v) => mutate((d) => setRpe(d, id, v))}
               />}
             </section>
@@ -242,15 +244,26 @@ const RPE_VALUES = [6, 7, 8, 9, 10]
 type Patch = Partial<Pick<WorkoutSet, 'weightKg' | 'reps'>>
 
 /** Set rows for one exercise: Previous (tap to copy), typed weight and reps, and the check. */
-function ExerciseSets({ exId, kind, unit, sets, prs, burstId, showRpe, onRpe, onPatch, onToggle, onRemove, onAdd, onDetail }: {
-  exId: string; kind?: Exercise['kind']; unit: Unit; sets: WorkoutSet[]; prs: Map<string, PrDetail[]>; burstId?: string; showRpe: boolean; onRpe: (id: string, rpe: number | undefined) => void
+function ExerciseSets({ exId, kind, unit, sets, prs, burstId, showRpe, suggest, onApply, onRpe, onPatch, onToggle, onRemove, onAdd, onDetail }: {
+  exId: string; kind?: Exercise['kind']; unit: Unit; sets: WorkoutSet[]; prs: Map<string, PrDetail[]>; burstId?: string; showRpe: boolean; suggest: boolean; onApply: (patch: Patch) => void; onRpe: (id: string, rpe: number | undefined) => void
   onPatch: (id: string, patch: Patch) => void; onToggle: (id: string) => void; onRemove: (id: string) => void; onAdd: () => void; onDetail: (id: string) => void
 }) {
   const prev = useLiveQuery(() => lastSets(exId), [exId], [])
+  const sessions = useLiveQuery(() => recentSessions(exId), [exId], [])
+  const hint = suggest ? suggestNext(sessions, { kind: kind ?? 'weighted', incrementKg: incrementFor(unit) }) : undefined
+  const open = sets.find((x) => !isDone(x))
+  // Offer it only while there is a set to change and it would change something.
+  const showHint = hint && open && (open.weightKg !== hint.weightKg || (hint.kind === 'reps' && open.reps !== hint.reps))
   const slot = new Map<string, number>()
   sets.filter((x) => !x.isWarmup).forEach((x, n) => slot.set(x.id, n))
   return (
     <>
+      {hint && showHint && (
+        <button className="suggest" onClick={() => onApply(hint.kind === 'reps' ? { weightKg: hint.weightKg, reps: hint.reps } : { weightKg: hint.weightKg })}>
+          <Glyph name={hint.kind === 'deload' ? 'down' : 'up'} size={18} />
+          <span className="stack"><span className="t">{suggestionText(hint, unit)}</span><span className="muted s">{hint.reason}</span></span>
+        </button>
+      )}
       <div className="set-head" aria-hidden="true"><span>Set</span><span>Previous</span><span>{unit}</span><span>Reps</span><span /><span /></div>
       {sets.map((s, i) => {
         const p = prev[slot.get(s.id) ?? -1]

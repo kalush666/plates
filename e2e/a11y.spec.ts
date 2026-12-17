@@ -370,3 +370,26 @@ for (const scheme of ['dark', 'light'] as const) {
     await screen(page, 'Body with a trend')
   })
 }
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`next-weight hint on the workout screen passes the checks (${scheme})`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/')
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole('button', { name: 'Start workout' }).click()
+      await page.getByRole('button', { name: 'Add exercise' }).click()
+      await pickBench(page)
+      if (i === 0) {
+        await page.getByLabel('Set 1 weight (kg)').fill('60')
+        await page.getByLabel('Set 1 reps').fill('10')
+        await page.getByRole('button', { name: 'Done', exact: true }).click()
+        await expect(page.getByRole('button', { name: 'Set done, tap to undo' })).toBeVisible()
+        await page.getByRole('button', { name: 'Finish' }).click()
+        await page.getByRole('button', { name: 'Done', exact: true }).click()
+      }
+    }
+    await expect(page.getByRole('button', { name: /Try 62.5 kg/ })).toBeVisible()
+    await screen(page, 'Workout with a next-weight hint')
+  })
+}

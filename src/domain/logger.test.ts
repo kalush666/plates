@@ -139,3 +139,14 @@ describe('setRpe', () => {
     expect(setRpe(d, 'nope', 8)).toEqual(d)
   })
 })
+
+describe('patchOpenSets', () => {
+  it('changes only the unfinished sets of that exercise', async () => {
+    const { patchOpenSets, addSet, toggleDone, startDraft } = await import('./logger')
+    let d = startDraft('w', 'W', 1)
+    d = addSet(d, 'a', 's1'); d = addSet(d, 'a', 's2'); d = addSet(d, 'b', 's3')
+    d = toggleDone(d, 's1', 5)
+    const out = patchOpenSets(d, 'a', { weightKg: 82.5 })
+    expect(out.sets.map((s) => s.weightKg)).toEqual([0, 82.5, 0])
+  })
+})

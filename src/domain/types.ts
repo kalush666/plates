@@ -66,6 +66,8 @@ export interface Settings {
   installHintDismissed?: boolean
   /** Routine id (or null = rest/none) for each weekday, index 0 = Sunday. */
   schedule?: (string | null)[]
+  /** Show the next-weight hint chip while logging. On unless set to false. */
+  suggestions?: boolean
   /** Show the RPE chips under each set while logging. Off by default. */
   showRpe?: boolean
   /** Start (YYYY-MM-DD) of the week whose recap card was dismissed on Home. */

@@ -794,3 +794,8 @@ label.row.static.setting {
 /* body log */
 .stats.two { grid-template-columns: repeat(2, 1fr); }
 .stats dd .unit { font: 400 0.875rem var(--font-body); color: var(--muted); }
+
+/* next-weight hint */
+.suggest { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 4px 0 6px; padding: 6px 12px; border: 1px solid var(--edge); border-radius: 12px; background: none; color: var(--fg); text-align: left; }
+.suggest .glyph { flex: none; color: var(--link); }
+.suggest .t { font-weight: 700; }

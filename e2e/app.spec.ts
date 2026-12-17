@@ -690,3 +690,43 @@ test('body log: entries make a trend, feed bodyweight, and can be deleted with u
   await page.getByRole('status').getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('button', { name: /Jan 1, 2026/ })).toBeVisible()
 })
+
+test('smart suggestion: a tappable hint, never applied by itself, and it can be turned off', async ({ page }) => {
+  await page.goto('/')
+  const bench = async () => {
+    await page.getByRole('button', { name: 'Add exercise' }).click()
+    await page.getByPlaceholder(/search/i).fill('bench press')
+    await page.locator('.sheet .list button', { hasText: /bench press/i, hasNotText: /create/i }).first().click()
+  }
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await bench()
+  await page.getByLabel('Set 1 weight (kg)').fill('60')
+  await page.getByLabel('Set 1 reps').fill('10')
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Set done, tap to undo' })).toBeVisible()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await bench()
+  const hint = page.getByRole('button', { name: /Try 62.5 kg/ })
+  await expect(hint).toBeVisible()
+  await expect(page.getByLabel('Set 1 weight (kg)')).toHaveValue('60') // not applied silently
+  await hint.click()
+  await expect(page.getByLabel('Set 1 weight (kg)')).toHaveValue('62.5')
+  await expect(hint).toHaveCount(0) // nothing left to change
+  // off in Settings
+  await page.getByLabel('Set 1 weight (kg)').fill('60')
+  await expect(hint).toBeVisible()
+  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Discard workout' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'You' }).click()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('switch', { name: /Suggest next weight/ }).click()
+  await expect(page.getByRole('switch', { name: /Suggest next weight/ })).toHaveAttribute('aria-checked', 'false')
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Home' }).click()
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await bench()
+  await expect(page.getByLabel('Set 1 weight (kg)')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Try / })).toHaveCount(0)
+})

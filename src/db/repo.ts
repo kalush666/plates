@@ -47,3 +47,15 @@ export async function lastSets(exerciseId: string, d: PlatesDB = db): Promise<{ 
 }
 
 export const recentWorkouts = (n: number, d: PlatesDB = db) => d.workouts.orderBy('startedAt').reverse().limit(n).toArray()
+
+/** Working sets of the exercise's last `n` finished sessions, most recent first (for suggestions). */
+export async function recentSessions(exerciseId: string, n = 4, d: PlatesDB = db): Promise<{ weightKg: number; reps: number }[][]> {
+  const recent = await d.sets.where('[exerciseId+completedAt]').between([exerciseId, 1], [exerciseId, Infinity]).reverse().limit(400).toArray()
+  const order: string[] = []
+  const by = new Map<string, { weightKg: number; reps: number }[]>()
+  for (const s of recent) {
+    if (!by.has(s.workoutId)) { if (order.length === n) break; order.push(s.workoutId); by.set(s.workoutId, []) }
+    if (!s.isWarmup) by.get(s.workoutId)!.unshift({ weightKg: s.weightKg, reps: s.reps })
+  }
+  return order.map((id) => by.get(id)!).filter((x) => x.length)
+}
