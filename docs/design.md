@@ -53,7 +53,7 @@ Screens read as empty (Today: one button) or crowded (You: level, streak, settin
 ## Rules for every screen
 - One primary action, bottom third. At most 3 sections visible; the rest is behind a tap or its own screen.
 - Each screen answers one question: Home = what do I train today? Workouts = what are my routines? Progress = am I improving? You = level, streak, settings.
-- Look follows the Liftoff reference (see Look). This replaces the v1 rule "no cards, shadows or gradients".
+- Look: current palette plus icons, avatar badge and illustrated cards (see Look). Cards are allowed now; shadows and gradients still are not.
 
 ## Tabs: Home, Workouts, Progress, You
 History and Today merge into Home. Settings, Data and Achievements move to sub-screens of You (rows that open a screen).
@@ -77,8 +77,14 @@ History and Today merge into Home. Settings, Data and Achievements move to sub-s
 - Weekly schedule: seven rows, weekday to routine or rest. Home reads it; a per-date choice overrides it.
 - Import: Strong/Hevy CSV (existing flow) adds history; offer "Create routines from these workouts" grouped by workout name.
 
-## Look (Liftoff reference, chosen)
-Dark-first navy surface (light theme kept), card panels for day, routine and summary blocks, large filled primary buttons with a lower edge, rounded corners, friendly type. Keep: Barlow Condensed numbers, Atkinson body, plate colours as accents, WCAG AA contrast, 44pt targets, reduced motion. Skip Liftoff's store, coins, quests, ranks, feeds, friends and nutrition.
+## Look (revised)
+Keep the current theme and palette: chalk, ink, rubber dark mode (follows system), plate colours, Barlow Condensed and Atkinson. Add playfulness on top:
+- Flat, rounded, filled SVG icons in the four plate colours: tabs, routines, achievements, empty states, muscle groups. One shared icon set in `src/ui/icons/`.
+- Avatar and level badge at the top of Home: round badge with level, barbell level bar, streak flame with the week count.
+- Illustrated cards for routine, day, "Create routine" and "Create schedule" blocks, each with a small icon or illustration. Cards may have a flat fill and rounded corners; still no drop shadows or gradients, and the only non-tap animation stays the plate sliding on at level-up.
+- Large filled primary buttons with a lower edge.
+- Not included: quests, medals shop, store, coins, ranks, feeds, friends, nutrition.
+Keep WCAG AA contrast, 44pt tap targets and reduced motion.
 
 ## Week start
 Sunday. Streak weeks, "to go this week" and the strip all use Sunday to Saturday. This changes `domain/streak.ts`, its tests and the CLAUDE.md rule; done in Phase 11 with a migration-free recalculation (state is derived).
@@ -90,7 +96,7 @@ Sunday. Streak weeks, "to go this week" and the strip all use Sunday to Saturday
 - Game state stays derived from the log. Routines and plans never affect XP.
 
 ## Phases
-9 look refresh (dark-first theme, cards, buttons) and new tab shell (You split into sub-screens); 10 routines: data, Workouts tab, editor, import-to-routines; 11 weekly schedule, Sunday week start and Home week calendar; 12 body figures, past-day view and edit, history grid, polish, E2E, ship; 13 "Build my plan" (a few questions generate routines and a schedule).
+9 look refresh (icon set, avatar and level badge, illustrated cards, filled buttons) and new tab shell (You split into sub-screens); 10 routines: data, Workouts tab, editor, import-to-routines; 11 weekly schedule, Sunday week start and Home week calendar; 12 body figures, past-day view and edit, history grid, polish, E2E, ship; 13 "Build my plan" (a few questions generate routines and a schedule).
 One phase at a time; commit, then stop.
 
 ## Not included
