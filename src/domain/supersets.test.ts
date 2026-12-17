@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { toStrongCsv } from './backup'
 import { decodeBackup, encodeBackup } from './backup'
 import {
-  addSet, exerciseBlocks, groupOfExercise, linkWithNext, removeSet, restAfterSet, startDraft, toggleDone, unlinkExercise, draftFromSets, type DraftWorkout,
+  addSet, exerciseBlocks, groupOfExercise, linkWithNext, removeSet, restAfterSet, splitBefore, startDraft, toggleDone, unlinkExercise, draftFromSets, type DraftWorkout,
 } from './logger'
 import * as R from './routines'
 import type { WorkoutSet } from './types'
@@ -39,6 +39,14 @@ describe('linking exercises in a draft', () => {
     expect(groups(unlinkExercise(linkWithNext(draft(), 'a', 'g1'), 'b'))).toEqual([undefined, undefined, undefined])
     // taking the middle one out of a circuit leaves a and c apart, so both dissolve
     expect(groups(unlinkExercise(three, 'b'))).toEqual([undefined, undefined, undefined])
+  })
+  it('splitting before an exercise cuts the run there; singles dissolve', () => {
+    const three = linkWithNext(linkWithNext(draft(), 'a', 'g1'), 'b', 'g2')
+    const bc = splitBefore(three, 'b', 'g9')
+    expect(groups(bc)).toEqual([undefined, 'g9', 'g9']) // a alone dissolves, b+c stay together
+    expect(groups(splitBefore(three, 'c', 'g9'))).toEqual(['g1', 'g1', undefined])
+    expect(groups(splitBefore(linkWithNext(draft(), 'a', 'g1'), 'b', 'g9'))).toEqual([undefined, undefined, undefined])
+    expect(splitBefore(draft(), 'a', 'g9')).toEqual(draft())
   })
   it('removing the last set of an exercise dissolves a group of two', () => {
     let d = linkWithNext(draft(1), 'a', 'g1')

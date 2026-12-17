@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Fragment, useState } from 'react'
 import {
-  addSet, adjustRest, doneTime, exerciseBlocks, exerciseOrder, groupOfExercise, linkWithNext, restAfterSet, unlinkExercise, finalize, isDone, removeSet, setRpe, setsFor, startRest, stopRest, toggleDone, updateSet,
+  addSet, adjustRest, doneTime, exerciseBlocks, exerciseOrder, groupOfExercise, linkWithNext, restAfterSet, splitBefore, finalize, isDone, removeSet, setRpe, setsFor, startRest, stopRest, toggleDone, updateSet,
   type DraftWorkout,
 } from '../domain/logger'
 import type { WorkoutSet } from '../domain/types'
@@ -158,9 +158,11 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
           const collapsed = toggled[exId] ?? (allDone && blockDone && laterOpen)
           const best = [...sets].filter((x) => isDone(x) && !x.isWarmup).sort((p, q) => q.weightKg - p.weightKg)[0]
           const nextId = order[idx + 1]
-          const grouped = groupOfExercise(draft, exId) !== undefined
+          const joined = nextId !== undefined && groupOfExercise(draft, exId) !== undefined && groupOfExercise(draft, exId) === groupOfExercise(draft, nextId)
+          const nextName = nextId === undefined ? '' : (library.get(nextId)?.name ?? 'next exercise')
           return (
-            <section key={exId} className="ex-card">
+           <Fragment key={exId}>
+            <section className="ex-card">
               <button className="ex-head" aria-expanded={!collapsed} onClick={() => setToggled({ ...toggled, [exId]: !collapsed })}>
                 {ex && <ExerciseThumb exercise={ex} />}
                 <span className="grow">
@@ -179,10 +181,6 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
                 {(ex?.kind ?? 'weighted') === 'weighted' && (
                   <button className="tool" onClick={() => setPlates(toDisplay((sets.find((x) => !isDone(x)) ?? sets.at(-1))?.weightKg ?? 0, unit))}><Glyph name="plates" />Plates</button>
                 )}
-                {nextId !== undefined && !(grouped && groupOfExercise(draft, nextId) === groupOfExercise(draft, exId)) && (
-                  <button className="tool" aria-label={`Superset with ${library.get(nextId)?.name ?? 'next exercise'}`} onClick={() => void mutate((d) => linkWithNext(d, exId, crypto.randomUUID()))}><Glyph name="link" />Superset</button>
-                )}
-                {grouped && <button className="tool" aria-label={`Unlink ${ex?.name ?? 'exercise'} from superset`} onClick={() => void mutate((d) => unlinkExercise(d, exId))}><Glyph name="unlink" />Unlink</button>}
               </div>}
               {!collapsed && <ExerciseSets
                 exId={exId} kind={ex?.kind} unit={unit} sets={sets} prs={prs}
@@ -191,6 +189,10 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
                 onRpe={(id, v) => mutate((d) => setRpe(d, id, v))}
               />}
             </section>
+            {!collapsed && nextId !== undefined && (joined
+              ? <button className="bridge on" aria-label={`Unlink ${nextName} from ${ex?.name ?? 'exercise'}`} onClick={() => void mutate((d) => splitBefore(d, nextId, crypto.randomUUID()))}><Glyph name="unlink" size={18} />Unlink</button>
+              : <button className="bridge" onClick={() => void mutate((d) => linkWithNext(d, exId, crypto.randomUUID()))}><Glyph name="link" size={18} /><span>Superset with {nextName}</span></button>)}
+           </Fragment>
           )
          })
          if (block.exerciseIds.length < 2) return <Fragment key={block.exerciseIds[0]}>{cards}</Fragment>

@@ -29,7 +29,7 @@ STATUS: DONE (commit e76d994)
 - Effort: S. Risks: no `navigator.vibrate` on iOS Safari.
 
 ## 5. Supersets and circuits
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit a702b6c, link bar polish in the following commit)
 - Why: Many lifters pair exercises; today every exercise is a separate card and rest timers run after each set.
 - Changes: domain: optional `groupId` on routine exercises and `WorkoutSet`/draft exercises; logger fn `linkExercises`. Dexie schema bump (v3) plus backup version bump, optional field so old backups restore. ui: link button in the exercise card menu, linked cards shown with a shared accent bar; rest timer starts only after the last exercise of the group.
 - Effort: L. Risks: schema migration, CSV export has no superset concept (ignore on export), many touch points in WorkoutScreen.
@@ -41,25 +41,25 @@ STATUS: DONE (commit 86712d7)
 - Effort: S. Risks: iOS suspends timers in background; already solved by end timestamp, but sound only plays while the app is open.
 
 ## 7. Per-set notes, set types and quick tags
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit 7054450)
 - Why: Mark drop sets, failure sets or "left shoulder pinched". Strong and Hevy support set types (warm-up, drop, failure) and exercise notes.
 - Changes: domain: `setType: 'normal'|'warmup'|'drop'|'failure'` (replace boolean via migration, keep `isWarmup` derived for XP rules) and exercise-level note on the draft. db: schema bump. ui: tap the set number to cycle/choose type; note icon on the exercise card.
 - Effort: M. Risks: XP rules in `xp.ts` treat warm-up as 0; drop/failure must stay full XP. Migration needs tests.
 
 ## 8. Weekly summary and recap
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit c5dbb6c)
 - Why: Reinforces the streak mechanics the owner cares about: workouts vs goal, rest days used, total volume, PRs, XP gained, best lift. Shown on Sunday (new week) as a dismissible card on Home banner area or under You.
 - Changes: domain: pure `weekSummary(log, restDays, weekStart)` using existing Sunday-Saturday helpers. ui: card plus a shareable-as-image option later. No notifications.
 - Effort: M. Risks: iOS PWA cannot send reliable local reminders offline, so it must be pull-based (shown when opened).
 
 ## 9. Volume per muscle heatmap and weekly sets per muscle
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit 9819cbf)
 - Why: Answers "did I neglect legs?" Reuses `BodyFigure.tsx` and `muscles.ts`; show sets per muscle over the last 7 or 30 days with intensity colouring and a table behind a tap (accessibility).
 - Changes: domain: `setsPerMuscle(sets, exercises, range)`. ui: new card on Progress. No db change.
 - Effort: M. Risks: muscle mapping quality of the imported library (fed-* exercises) varies; fall back gracefully.
 
 ## 10. Rest-day and streak mechanics upgrades
-STATUS: APPROVED (owner, 2026-12-17: build all 15, after the UI/UX pass is finished)
+STATUS: DONE (commit 1f7983c)
 - Why: Day streak and rest days are the owner's headline mechanic, but today there is no feedback beyond a flame count. Ideas that keep "no freezes, honour system": a "streak at risk" line on Home after 6 pm local if today has neither workout nor rest day; a personal best-streak badge; a streak calendar heat view under You; undo-able "Rest day" shortcut from the workout finish summary.
 - Changes: domain: `streak.ts` already derives current and best; add `atRisk(now, ...)`. ui: Home line (inside existing banner slot, no new Home layout), You streak calendar.
 - Effort: S to M. Risks: no push notifications in an installable iOS PWA when closed (Web Push needs a server, which the project forbids), so reminders are in-app only.

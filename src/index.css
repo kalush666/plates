@@ -785,3 +785,8 @@ label.row.static.setting {
 .ss-label .glyph { color: var(--link); }
 .ss-label .muted { font-weight: 400; }
 .ex-card.grouped { border-left: 4px solid var(--blue); padding-left: 12px; }
+
+/* Link / unlink bar between two exercise cards */
+.bridge { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; background: none; border: 0; color: var(--link); font: 700 0.875rem var(--font-body); text-align: left; }
+.bridge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bridge.on { color: var(--muted); font-weight: 400; }

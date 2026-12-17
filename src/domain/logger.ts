@@ -156,6 +156,16 @@ export function unlinkExercise(d: DraftWorkout, exerciseId: string): DraftWorkou
   return tidyGroups({ ...d, sets: d.sets.map((s) => { if (s.exerciseId !== exerciseId) return s; const { groupId: _, ...rest } = s; return rest }) })
 }
 
+/** Splits a group between an exercise and the one above it: that exercise and the rest of the run get a new group (or none when alone). */
+export function splitBefore(d: DraftWorkout, exerciseId: string, groupId: string): DraftWorkout {
+  const g = groupOfExercise(d, exerciseId)
+  if (g === undefined) return d
+  const order = exerciseOrder(d)
+  const tail = new Set<string>()
+  for (let i = order.indexOf(exerciseId); i < order.length && groupOfExercise(d, order[i]) === g; i++) tail.add(order[i])
+  return tidyGroups({ ...d, sets: d.sets.map((s) => (tail.has(s.exerciseId) ? { ...s, groupId } : s)) })
+}
+
 /** Exercises in workout order, with neighbours of the same group in one block. */
 export function exerciseBlocks(d: DraftWorkout): { groupId?: string; exerciseIds: string[] }[] {
   const out: { groupId?: string; exerciseIds: string[] }[] = []

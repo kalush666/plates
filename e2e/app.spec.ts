@@ -617,7 +617,7 @@ test('supersets: link two exercises, rest starts only after the last one, groups
   await page.getByRole('button', { name: /^Superset with/ }).click()
   const block = page.getByRole('group', { name: /^Superset: .*bench press.*row/i })
   await expect(block).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Unlink/ })).toHaveCount(2)
+  await expect(page.getByRole('button', { name: /^Unlink/ })).toHaveCount(1)
   // first exercise's set: no rest; second exercise's set: rest starts
   await page.getByRole('button', { name: 'Done', exact: true }).first().click()
   await expect(page.getByRole('button', { name: 'Set done, tap to undo' })).toHaveCount(1)
