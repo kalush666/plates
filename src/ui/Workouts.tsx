@@ -14,6 +14,7 @@ export function Workouts() {
   const offerUndo = useUndo()
   const [editing, setEditing] = useState<string>()
   const [planning, setPlanning] = useState(false)
+  const [menu, setMenu] = useState<string>()
   const routines = useLiveQuery(listRoutines, [], [])
   const exercises = useLiveQuery(() => db.exercises.toArray(), [], [])
 
@@ -55,11 +56,16 @@ export function Workouts() {
                 <strong>{r.name}</strong>
                 <p className="muted">{r.exercises.length} {r.exercises.length === 1 ? 'exercise' : 'exercises'}{muscles.length > 0 && ` · ${muscles.slice(0, 3).join(', ')}`}</p>
                 <div className="card-actions">
-                  <button className="link" disabled={r.exercises.length === 0} onClick={() => void startRoutine(r.id)}>Start</button>
+                  <button className="btn small" disabled={r.exercises.length === 0} onClick={() => void startRoutine(r.id)}>Start</button>
                   <button className="link" onClick={() => setEditing(r.id)}>Edit</button>
-                  <button className="link" onClick={() => void duplicateRoutine(r.id)}>Copy</button>
-                  <button className="link" onClick={() => remove(r.id)}>Delete</button>
+                  <button className="icon-btn" aria-label={`More actions for ${r.name}`} aria-expanded={menu === r.id} onClick={() => setMenu(menu === r.id ? undefined : r.id)}>⋯</button>
                 </div>
+                {menu === r.id && (
+                  <div className="menu inline" role="menu">
+                    <button role="menuitem" onClick={() => { setMenu(undefined); void duplicateRoutine(r.id) }}>Copy</button>
+                    <button role="menuitem" className="danger" onClick={() => { setMenu(undefined); void remove(r.id) }}>Delete</button>
+                  </div>
+                )}
               </div>
             </li>
           )

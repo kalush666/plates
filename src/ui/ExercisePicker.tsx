@@ -60,7 +60,7 @@ export function ExercisePicker({ onPick, onClose }: { onPick: (id: string) => vo
                   <li key={g.letter} className="group"><div className="letter" aria-hidden="true">{g.letter}</div><ul className="list">{g.items.map(row)}</ul></li>
                 ))
                 : shown.map(row)}
-              <li><button className="row" onClick={() => setCreating(true)}>{q.trim() ? `Create “${q.trim()}”` : 'Create custom exercise'}</button></li>
+              <li><button className="row create" onClick={() => setCreating(true)}>{q.trim() ? `Create “${q.trim()}” as custom exercise` : 'Create custom exercise'}</button></li>
             </ul>
           </>
         )}

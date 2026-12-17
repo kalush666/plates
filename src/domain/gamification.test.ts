@@ -18,6 +18,11 @@ describe('xp', () => {
     expect(setXp(w(200, 10), 'weighted')).toBe(25) // 2000 capped
     expect(setXp(w(150, 10), 'weighted')).toBe(25) // 1500 -> exactly cap
   })
+  it('weighted with no weight (0 kg) earns no set XP; bodyweight and assisted still do', () => {
+    expect(setXp(w(0, 8), 'weighted')).toBe(0)
+    expect(setXp(w(0, 8), 'bodyweight')).toBe(11)
+    expect(setXp(w(0, 8), 'assisted')).toBe(10)
+  })
   it('bodyweight: 10 + floor(reps/5)', () => {
     expect(setXp(w(0, 4), 'bodyweight')).toBe(10)
     expect(setXp(w(0, 5), 'bodyweight')).toBe(11)
@@ -77,9 +82,19 @@ describe('pr', () => {
   })
   it('repsAtWeight alone: lighter weight, new rep best at that weight', () => {
     const a = st('w1', 0, 60, 5)
-    const b = st('w1', 1, 50, 8) // e1rm 63.3 < 70; no earlier set at 50 kg -> reps record
-    const r = findPrs([wk('w1', 1)], [a, b], kinds)
+    const b = st('w2', 0, 50, 8) // e1rm 63.3 < 70; no earlier set at 50 kg -> reps record
+    const r = findPrs([wk('w1', 1), wk('w2', 2)], [a, b], kinds)
     expect(r.sets.get(b.id)).toEqual(['repsAtWeight'])
+  })
+  it('nothing in an exercise\'s first workout is a PR', () => {
+    const a = st('w1', 0, 60, 5)
+    const b = st('w1', 1, 100, 5) // heavier, but same first session
+    expect(findPrs([wk('w1', 1)], [a, b], kinds).sets.size).toBe(0)
+  })
+  it('0 kg weighted sets never set a reps record', () => {
+    const a = st('w1', 0, 60, 5)
+    const b = st('w2', 0, 0, 20)
+    expect(findPrs([wk('w1', 1), wk('w2', 2)], [a, b], kinds).sets.has(b.id)).toBe(false)
   })
   it('ties are not PRs', () => {
     const a = st('w1', 0, 60, 5)

@@ -15,7 +15,7 @@ const EPS = 1e-9
 
 /**
  * Walks the log oldest to newest. A record must strictly beat the previous best (ties are not PRs),
- * warm-ups never count, and the first-ever working set of an exercise is not a PR.
+ * warm-ups never count, and nothing in an exercise's first workout is a PR (no earlier history to beat).
  * `workouts` must contain every workout that `sets` refer to.
  */
 export function findPrs(
@@ -30,6 +30,7 @@ export function findPrs(
     .sort((a, b) => started.get(a.workoutId)! - started.get(b.workoutId)! || a.workoutId.localeCompare(b.workoutId) || a.order - b.order)
 
   const best = new Map<string, Best>()
+  const firstWorkout = new Map<string, string>()
   const out: PrResult = { sets: new Map(), volume: new Set() }
   const perWorkout = new Map<string, { workoutId: string; exerciseId: string; total: number }>()
   const wkOrder: string[] = []
@@ -38,11 +39,12 @@ export function findPrs(
     const kind = exercises.get(s.exerciseId)?.kind ?? 'weighted'
     const load = effectiveLoad(s, kind, bodyweightKg)
     const b = best.get(s.exerciseId)
+    if (!firstWorkout.has(s.exerciseId)) firstWorkout.set(s.exerciseId, s.workoutId)
     const hits: PrKind[] = []
-    if (b) {
+    if (b && firstWorkout.get(s.exerciseId) !== s.workoutId) {
       if (load > 0 && e1rm(load, s.reps) > b.e1rm + EPS) hits.push('e1rm')
       if (load > 0 && load > b.heaviest + EPS) hits.push('heaviest')
-      if (s.reps > (b.repsAt.get(load) ?? 0)) hits.push('repsAtWeight')
+      if ((load > 0 || kind !== 'weighted') && s.reps > (b.repsAt.get(load) ?? 0)) hits.push('repsAtWeight')
     }
     if (hits.length) out.sets.set(s.id, hits)
     const nb = b ?? { e1rm: 0, heaviest: 0, repsAt: new Map<number, number>(), volume: 0 }

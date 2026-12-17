@@ -4,13 +4,20 @@ import { saveWorkoutAsRoutine } from '../db/routines'
 import { ACHIEVEMENTS } from '../domain/achievements'
 import type { FinishSummary as Summary } from '../domain/game'
 import type { PrKind } from '../domain/types'
-import { db } from '../db/schema'
+import { db, getSettings } from '../db/schema'
+import { toDisplay } from '../domain/units'
 import { Barbell } from './Barbell'
 
 const KIND_LABEL: Record<PrKind, string> = { e1rm: 'Estimated 1RM', heaviest: 'Heaviest weight', repsAtWeight: 'Most reps at this weight', workoutVolume: 'Best workout volume' }
 
 export function FinishSummary({ summary, onClose }: { summary: Summary; onClose: () => void }) {
   const names = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e.name])), [], new Map<string, string>())
+  const totals = useLiveQuery(async () => {
+    const [w, sets, settings] = await Promise.all([db.workouts.get(summary.workoutId), db.sets.where('workoutId').equals(summary.workoutId).toArray(), getSettings()])
+    const vol = sets.filter((x) => !x.isWarmup).reduce((a, x) => a + x.weightKg * x.reps, 0)
+    const mins = w && w.endedAt > w.startedAt ? Math.round((w.endedAt - w.startedAt) / 60000) : 0
+    return { mins, sets: sets.length, vol: Math.round(toDisplay(vol, settings.unit)), unit: settings.unit }
+  }, [summary.workoutId])
   const [saved, setSaved] = useState(false)
   const leveledUp = summary.levelAfter > summary.levelBefore
   return (
@@ -18,6 +25,13 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
       <main className="screen">
         <h1>Workout saved</h1>
         <div className="card hero-xp"><span className="num">+{summary.xp}</span><span className="muted">XP earned</span></div>
+        {totals && (
+          <dl className="stats" aria-label="Workout totals">
+            <div><dt>Time</dt><dd className="num">{totals.mins > 0 ? `${totals.mins} min` : '–'}</dd></div>
+            <div><dt>Sets</dt><dd className="num">{totals.sets}</dd></div>
+            <div><dt>Volume</dt><dd className="num">{totals.vol} {totals.unit}</dd></div>
+          </dl>
+        )}
         {leveledUp && (
           <section>
             <h2 className="section">Level {summary.levelAfter}</h2>
@@ -48,9 +62,11 @@ export function FinishSummary({ summary, onClose }: { summary: Summary; onClose:
             </ul>
           </section>
         )}
-        <button className="btn tonal wide" disabled={saved} onClick={async () => setSaved(!!(await saveWorkoutAsRoutine(summary.workoutId)))}>{saved ? 'Saved as routine' : 'Save as routine'}</button>
       </main>
-      <footer className="actions"><button className="btn" onClick={onClose}>Done</button></footer>
+      <footer className="actions">
+        <button className="btn tonal pill" disabled={saved} onClick={async () => setSaved(!!(await saveWorkoutAsRoutine(summary.workoutId)))}>{saved ? 'Saved as routine' : 'Save as routine'}</button>
+        <button className="btn pill" onClick={onClose}>Done</button>
+      </footer>
     </div>
   )
 }

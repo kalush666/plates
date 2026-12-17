@@ -15,7 +15,7 @@ import { ExerciseThumb } from './ExerciseThumb'
 import { RestTimer } from './RestTimer'
 import { WorkoutClock } from './WorkoutClock'
 import { ExercisePicker } from './ExercisePicker'
-import { NumField } from './NumField'
+import { MAX_REPS, MAX_WEIGHT, NumField } from './NumField'
 import { useUndo } from './undo'
 import { useWakeLock } from './wakeLock'
 
@@ -127,13 +127,13 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
                 <span className="grow">
                   <h2>{ex?.name ?? 'Exercise'}</h2>
                   <span className={`muted ex-sub${collapsed ? ' plain' : ''}`}>{collapsed
-                    ? `${sets.filter(isDone).length} ${sets.filter(isDone).length === 1 ? 'set' : 'sets'}${best ? ` · ${best.weightKg} kg top` : ''}`
+                    ? `${sets.filter(isDone).length} ${sets.filter(isDone).length === 1 ? 'set' : 'sets'}${best && best.weightKg > 0 ? ` · ${best.weightKg} kg top` : ''}`
                     : <LastTime exerciseId={exId} muscle={ex?.muscleGroups[0]} />}</span>
                 </span>
-                <span className="chev" aria-hidden="true">{collapsed ? '▸' : '▾'}</span>
+                <svg className={`chev${collapsed ? '' : ' open'}`} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>
               {!collapsed && <ExerciseSets
-                exId={exId} sets={sets} prs={prs}
+                exId={exId} kind={ex?.kind} sets={sets} prs={prs}
                 onPatch={(id, patch) => mutate((d) => updateSet(d, id, patch))}
                 onToggle={toggle} onRemove={remove} onAdd={() => pick(exId)}
               />}
@@ -166,8 +166,8 @@ function LastTime({ exerciseId, muscle }: { exerciseId: string; muscle?: string 
 type Patch = Partial<Pick<WorkoutSet, 'weightKg' | 'reps' | 'isWarmup'>>
 
 /** Set rows for one exercise: Previous (tap to copy), typed weight and reps, and the check. */
-function ExerciseSets({ exId, sets, prs, onPatch, onToggle, onRemove, onAdd }: {
-  exId: string; sets: WorkoutSet[]; prs: Map<string, unknown>
+function ExerciseSets({ exId, kind, sets, prs, onPatch, onToggle, onRemove, onAdd }: {
+  exId: string; kind?: Exercise['kind']; sets: WorkoutSet[]; prs: Map<string, unknown>
   onPatch: (id: string, patch: Patch) => void; onToggle: (id: string) => void; onRemove: (id: string) => void; onAdd: () => void
 }) {
   const prev = useLiveQuery(() => lastSets(exId), [exId], [])
@@ -188,8 +188,8 @@ function ExerciseSets({ exId, sets, prs, onPatch, onToggle, onRemove, onAdd }: {
             <button className="prev muted" disabled={!p} aria-label={p ? `Copy previous: ${p.weightKg} kg for ${p.reps}` : 'No previous'} onClick={() => p && onPatch(s.id, { weightKg: p.weightKg, reps: p.reps })}>
               {p ? `${p.weightKg}×${p.reps}` : '–'}
             </button>
-            <NumField value={s.weightKg} label={`Set ${i + 1} weight (kg)`} decimal onCommit={(n) => onPatch(s.id, { weightKg: n })} />
-            <NumField value={s.reps} label={`Set ${i + 1} reps`} onCommit={(n) => onPatch(s.id, { reps: n })} />
+            <NumField value={s.weightKg} label={`Set ${i + 1} weight (kg)`} decimal max={MAX_WEIGHT} blankZero={(kind ?? 'weighted') === 'weighted'} onCommit={(n) => onPatch(s.id, { weightKg: n })} />
+            <NumField value={s.reps} label={`Set ${i + 1} reps`} max={MAX_REPS} onCommit={(n) => onPatch(s.id, { reps: n })} />
             <button className="done-btn" aria-label={isDone(s) ? 'Set done, tap to undo' : 'Done'} aria-pressed={isDone(s)} onClick={() => onToggle(s.id)}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>

@@ -15,11 +15,16 @@ export function Chart({ points, label, bars = false, format = (v) => String(v) }
     const el = host.current
     if (!el || !points.length) return
     const fg = css('--fg'), line = css('--line'), series = css(bars ? '--blue' : '--red')
-    const axis = { stroke: fg, grid: { stroke: line, width: 0.5 }, ticks: { stroke: line, width: 0.5 }, font: '12px Atkinson Hyperlegible, sans-serif' }
+    const axis = { stroke: fg, grid: { stroke: line, width: 0.5 }, ticks: { stroke: line, width: 0.5 }, font: '12px system-ui, -apple-system, sans-serif' }
+    const single = points.length === 1
+    const DAY = 86400
     const plot = new uPlot({
       width: el.clientWidth, height: 220, legend: { show: false }, cursor: { show: false }, select: { show: false, left: 0, top: 0, width: 0, height: 0 },
-      scales: { x: { time: true }, y: { range: (_u, min, max) => [bars ? 0 : Math.max(0, min - (max - min) * 0.15), max + Math.max(1, (max - min) * 0.15)] } },
-      axes: [{ ...axis }, { ...axis, size: 48, values: (_u, vals) => vals.map((v) => format(v)) }],
+      scales: {
+        x: { time: true, ...(single && !bars ? { range: (_u: uPlot, min: number, max: number): [number, number] => [min - 3 * DAY, max + 3 * DAY] } : {}) },
+        y: { range: (_u, min, max) => (single && !bars ? [Math.max(0, min * 0.9), max * 1.1 + 1] : [bars ? 0 : Math.max(0, min - (max - min) * 0.15), max + Math.max(1, (max - min) * 0.15)]) },
+      },
+      axes: [{ ...axis, space: 80 }, { ...axis, size: 48, values: (_u, vals) => vals.map((v, i) => { const t = format(v); return i > 0 && t === format(vals[i - 1]) ? '' : t }) }],
       series: [
         {},
         bars

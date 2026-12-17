@@ -68,7 +68,7 @@ export function You() {
   return (
     <>
       <h1>You</h1>
-      <p className="big"><span className="num">Level {level.level}</span></p>
+      <p className="big"><span className="num">{level.level === 0 ? 'Just starting' : `Level ${level.level}`}</span></p>
       <Barbell fraction={level.fraction} />
       <p className="muted">{level.into} / {level.span} XP to level {level.level + 1} · {game.totalXp} XP total</p>
       <section className="card" aria-label="Streak">

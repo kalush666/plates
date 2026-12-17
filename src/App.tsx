@@ -10,7 +10,7 @@ import { Icon, type IconName } from './ui/icons'
 import { Workouts } from './ui/Workouts'
 import { Progress } from './ui/Progress'
 import { You } from './ui/You'
-import { UndoProvider } from './ui/undo'
+import { ClearUndoOnChange, UndoProvider } from './ui/undo'
 import { WorkoutScreen } from './ui/WorkoutScreen'
 
 const TABS = ['Home', 'Workouts', 'Progress', 'You'] as const
@@ -31,6 +31,7 @@ export default function App() {
   if (draft === undefined) return null
   return (
     <UndoProvider>
+      <ClearUndoOnChange on={tab} />
       {summary ? (
         <FinishSummary summary={summary} onClose={() => setSummary(null)} />
       ) : draft ? (

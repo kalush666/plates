@@ -217,3 +217,69 @@ test('workout: type weight and reps, and copy the previous session with one tap'
   await expect(page.getByLabel('Set 1 weight (kg)')).toHaveValue('62.5')
   await expect(page.getByLabel('Set 1 reps')).toHaveValue('7')
 })
+
+const addBench = async (page: import('@playwright/test').Page) => {
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByPlaceholder(/search/i).fill('bench press')
+  await page.locator('.sheet .list button', { hasText: /bench press/i, hasNotText: /create/i }).first().click()
+}
+
+test('new weighted set shows an empty weight box and a 0 kg set earns no set XP', async ({ page }) => {
+  await page.goto('/')
+  await addBench(page)
+  const w = page.getByLabel('Set 1 weight (kg)')
+  await expect(w).toHaveValue('')
+  await expect(w).toHaveAttribute('placeholder', 'kg')
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.getByText('+50', { exact: true })).toBeVisible() // workout bonus only
+  await expect(page.getByLabel('Workout totals')).toContainText('Sets')
+  await expect(page.getByLabel('Workout totals')).toContainText('Volume')
+})
+
+test('very large typed values are clamped and the box shows the clamped number', async ({ page }) => {
+  await page.goto('/')
+  await addBench(page)
+  await page.getByLabel('Set 1 weight (kg)').fill('99999.5')
+  await page.getByLabel('Set 1 reps').fill('123456')
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByLabel('Set 1 weight (kg)')).toHaveValue('1000')
+  await expect(page.getByLabel('Set 1 reps')).toHaveValue('999')
+})
+
+test('workout controls have 44px hit areas', async ({ page }) => {
+  await page.goto('/')
+  await addBench(page)
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  for (const loc of [
+    page.getByRole('button', { name: 'More' }), page.getByRole('button', { name: 'Finish' }), page.getByLabel('Workout name'),
+    page.getByRole('button', { name: /^Remove set 1/ }), page.getByRole('button', { name: /^Set 1\. Tap/ }),
+    page.getByRole('button', { name: 'Subtract 30 seconds' }), page.getByRole('button', { name: 'Add 30 seconds' }), page.getByRole('button', { name: 'Skip' }),
+  ]) {
+    const b = (await loc.boundingBox())!
+    expect(b.width).toBeGreaterThanOrEqual(43.5)
+    expect(b.height).toBeGreaterThanOrEqual(43.5)
+  }
+})
+
+test('routine Copy and Delete live in a menu; the undo bar clears on tab change', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Workouts' }).click()
+  await page.getByRole('button', { name: 'Create routine' }).click()
+  await page.getByLabel('Routine name').fill('Menu test')
+  await page.getByRole('button', { name: '‹ Workouts' }).click()
+  await expect(page.getByRole('button', { name: 'Copy', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'More actions for Menu test' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await expect(page.getByRole('status')).toContainText('Routine deleted')
+  await page.getByRole('button', { name: 'Home' }).click()
+  await expect(page.getByRole('status')).toHaveCount(0)
+})
+
+test('a brand new user sees a starting badge, and Progress has an empty state', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('img', { name: /^New/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Progress' }).click()
+  await expect(page.getByLabel('No data yet')).toBeVisible()
+})

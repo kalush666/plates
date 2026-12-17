@@ -3,6 +3,12 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 type Offer = (message: string, undo: () => unknown) => void
 const Ctx = createContext<Offer>(() => {})
 export const useUndo = () => useContext(Ctx)
+const ClearCtx = createContext<() => void>(() => {})
+/** Hides the undo bar whenever `key` changes (for example a tab switch), so it never lingers on another screen. */
+export function useClearUndoOn(key: unknown) {
+  const clear = useContext(ClearCtx)
+  useEffect(() => clear(), [key, clear])
+}
 
 const UNDO_MS = 5000
 
@@ -15,9 +21,11 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     setItem({ message, undo })
     timer.current = window.setTimeout(() => setItem(null), UNDO_MS)
   }, [])
+  const clear = useCallback(() => { clearTimeout(timer.current); setItem(null) }, [])
   useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <Ctx.Provider value={offer}>
+      <ClearCtx.Provider value={clear}>
       {children}
       {item && (
         <div className="undo" role="status">
@@ -25,6 +33,13 @@ export function UndoProvider({ children }: { children: ReactNode }) {
           <button onClick={async () => { clearTimeout(timer.current); await item.undo(); setItem(null) }}>Undo</button>
         </div>
       )}
+      </ClearCtx.Provider>
     </Ctx.Provider>
   )
+}
+
+/** Render inside the provider: clears the undo bar when `on` changes. */
+export function ClearUndoOnChange({ on }: { on: unknown }) {
+  useClearUndoOn(on)
+  return null
 }

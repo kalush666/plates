@@ -14,9 +14,10 @@ export function effectiveLoad(s: Pick<WorkoutSet, 'weightKg'>, kind: Exercise['k
 
 export const volume = (load: number, reps: number) => load * reps
 
-/** Set XP, before bonuses. Warm-ups earn nothing. */
+/** Set XP, before bonuses. Warm-ups earn nothing, and neither does a weighted set with no weight entered (0 kg). */
 export function setXp(s: Pick<WorkoutSet, 'weightKg' | 'reps' | 'isWarmup'>, kind: Exercise['kind'], bodyweightKg?: number): number {
   if (s.isWarmup) return 0
+  if (kind === 'weighted' && s.weightKg <= 0) return 0
   if (kind === 'bodyweight') return 10 + Math.floor(s.reps / 5)
   const v = volume(effectiveLoad(s, kind, bodyweightKg), s.reps)
   return Math.min(25, 10 + Math.floor(v / 100))

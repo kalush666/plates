@@ -4,6 +4,7 @@ import { db, getSettings } from '../db/schema'
 import { exerciseSeries, seriesStats, weeklyCounts, type Metric } from '../domain/progress'
 import { toDisplay } from '../domain/units'
 import { Chart } from './Chart'
+import { Icon } from './icons'
 
 const METRICS: { id: Metric; label: string }[] = [
   { id: 'e1rm', label: 'Est. 1RM' }, { id: 'heaviest', label: 'Heaviest' }, { id: 'volume', label: 'Volume' },
@@ -31,7 +32,15 @@ export function Progress() {
   const fmtInt = useMemo(() => (v: number) => (Number.isInteger(v) ? String(v) : ''), [])
 
   if (!data) return null
-  if (!data.workouts.length) return (<><h1>Progress</h1><p className="muted">Finish a workout to see your progress.</p></>)
+  if (!data.workouts.length) return (
+    <>
+      <h1>Progress</h1>
+      <section className="card empty-card" aria-label="No data yet">
+        <Icon name="progress" size={32} />
+        <div><h2>Nothing to chart yet</h2><p>Finish a workout and your weekly count and lifts show up here.</p></div>
+      </section>
+    </>
+  )
 
   const metricLabel = METRICS.find((m) => m.id === metric)!.label
   return (
@@ -59,7 +68,10 @@ export function Progress() {
           <p className="muted">{metricLabel} in {unit}, one point per workout. {points.length} {points.length === 1 ? 'workout' : 'workouts'}.</p>
         </>
       ) : (
-        <p className="muted">No weighted sets for this exercise yet.</p>
+        <section className="card empty-card" aria-label="No weighted sets">
+          <Icon name="progress" size={32} />
+          <div><h2>No weighted sets yet</h2><p>Log this exercise with a weight and its chart appears here.</p></div>
+        </section>
       )}
     </>
   )

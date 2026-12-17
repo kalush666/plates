@@ -438,3 +438,51 @@ h1 { font-size: 1.75rem; }
 .set-row { border-radius: 0; }
 .set-row.done { border-radius: 8px; }
 .ex-card > .btn.tonal.wide { display: flex; justify-content: flex-start; text-align: left; margin-top: 2px; }
+
+/* Phase 15: reviewer fixes (hit areas, bottom bars, menus, empty states) */
+.screen { scroll-padding-bottom: 6rem; }
+.bottom-action { bottom: -0.75rem; margin: 0.5rem 0 -0.75rem; padding: 0.75rem 0 1.5rem; }
+/* workout screen: every control has a 44px hit area */
+.topbar .btn.small, .icon-btn { min-height: 44px; height: 44px; }
+.title-input { min-height: 44px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.set-head, .set-row { grid-template-columns: 44px 1fr 1fr 1fr 44px 44px; }
+.set-row.has-pr::after { left: calc(44px + (100% - 44px - 44px - 44px) / 3 + 8px); }
+.set-row .set-no, .set-row .x { min-width: 44px; }
+.set-row .x { font-size: 1.25rem; }
+.set-row .cell::placeholder { color: var(--muted); }
+.rest-adj { min-height: 44px; }
+.rest .link { min-width: 44px; padding: 0 0.5rem; }
+.btn.tonal.wide { min-height: 44px; }
+.ex-card > .btn.tonal.wide { min-height: 44px; }
+.chev { flex: none; color: var(--muted); padding: 0; transition: transform 0.15s; }
+.chev.open { transform: rotate(90deg); }
+/* routine cards */
+.card-actions .btn.small { min-height: 44px; }
+.card-actions .link { min-height: 44px; }
+.card-actions .icon-btn { margin-left: auto; }
+.routine { position: relative; flex-wrap: wrap; }
+.menu.inline { position: static; display: flex; gap: 0.5rem; margin-top: 0.25rem; }
+.menu.inline button { border: 1px solid var(--line); border-radius: 22px; }
+/* picker */
+.row.create { color: var(--blue); font-weight: 700; justify-content: flex-start; }
+@media (prefers-color-scheme: dark) { .row.create { color: #7fb0f0; } }
+.form { padding-bottom: 0.5rem; }
+.actions.inline { background: none; position: sticky; bottom: 0; padding-bottom: 0.25rem; }
+/* finish summary */
+.actions .btn.pill { border-radius: 24px; min-height: 48px; }
+.actions .btn.tonal.pill { border: 1px solid var(--line); }
+/* empty states, badge, thumbnails, memories */
+.empty-card { align-items: center; }
+.empty-card h2 { margin-bottom: 2px; }
+.badge.new .num { font-size: 0.9375rem; }
+.thumb { border: 1px solid var(--line); }
+@media (prefers-color-scheme: dark) { .thumb img { filter: brightness(0.85); } }
+.mem { min-height: 60px; }
+.undo { z-index: 20; }
+/* secondary text keeps AA contrast: no opacity dimming on text */
+.set-row .prev:disabled { opacity: 1; }
+.set-row .cell::placeholder { opacity: 1; font-weight: 400; }
+.set-row .x { opacity: 1; }
+.ach:not(.got) { opacity: 1; }
+.ach:not(.got) strong { color: var(--muted); }
+@media (prefers-color-scheme: dark) { .ex-card > .btn.tonal.wide { color: #7fb0f0; } }
