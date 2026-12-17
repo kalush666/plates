@@ -1,5 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
+import { parseLink } from './domain/links'
+import { runLink } from './db/links'
 import type { FinishSummary as Summary } from './domain/game'
 import { db } from './db/schema'
 import { ensureSeed } from './db/seed'
@@ -10,12 +12,31 @@ import { Icon, type IconName } from './ui/icons'
 import { Workouts } from './ui/Workouts'
 import { Progress } from './ui/Progress'
 import { You } from './ui/You'
-import { ClearUndoOnChange, UndoProvider } from './ui/undo'
+import { ClearUndoOnChange, UndoProvider, useUndo } from './ui/undo'
 import { WorkoutScreen } from './ui/WorkoutScreen'
 
 const TABS = ['Home', 'Workouts', 'Progress', 'You'] as const
 type Tab = (typeof TABS)[number]
 const TAB_ICONS: Record<Tab, IconName> = { Home: 'home', Workouts: 'workouts', Progress: 'progress', You: 'you' }
+
+/** Handles `#/start`, `#/rest-day`, `#/today` and `#/routine/<id>`: on launch and whenever the hash changes while the app is open. */
+function DeepLinks() {
+  const offer = useUndo()
+  useEffect(() => {
+    const handle = async () => {
+      const action = parseLink(location.hash)
+      if (!action) return
+      // Clear it first so a reload does not run it again.
+      history.replaceState(null, '', location.pathname + location.search)
+      const r = await runLink(action)
+      if (r.message) offer(r.message, r.undo)
+    }
+    void handle()
+    window.addEventListener('hashchange', handle)
+    return () => window.removeEventListener('hashchange', handle)
+  }, [offer])
+  return null
+}
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('Home')
@@ -32,6 +53,7 @@ export default function App() {
   return (
     <UndoProvider>
       <ClearUndoOnChange on={tab} />
+      <DeepLinks />
       {summary ? (
         <FinishSummary summary={summary} onClose={() => setSummary(null)} />
       ) : draft ? (

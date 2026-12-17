@@ -11,6 +11,16 @@ export async function toggleRestDay(date: string, d: PlatesDB = db): Promise<boo
   })
 }
 
+/** Marks or unmarks a day as rest. Returns true when this changed something. */
+export async function setRestDay(date: string, on: boolean, d: PlatesDB = db): Promise<boolean> {
+  return d.transaction('rw', d.restDays, async () => {
+    const has = !!(await d.restDays.get(date))
+    if (has === on) return false
+    if (on) await d.restDays.put({ date }); else await d.restDays.delete(date)
+    return true
+  })
+}
+
 /** One-off routine for a date. `undefined` removes the override so the weekly schedule applies again. */
 export async function setPlan(date: string, templateId: string | null | undefined, d: PlatesDB = db): Promise<void> {
   if (templateId === undefined) await d.plan.delete(date)

@@ -17,6 +17,11 @@ export default defineConfig({
         display: 'standalone',
         background_color: '#ECEFF1',
         theme_color: '#ECEFF1',
+        // Long-press shortcuts where the platform supports them (Android, desktop). iOS ignores this; see You > Shortcuts.
+        shortcuts: [
+          { name: 'Start workout', url: '/#/start' },
+          { name: 'Rest day', url: '/#/rest-day' },
+        ],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },

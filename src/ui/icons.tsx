@@ -15,6 +15,7 @@ const PATHS: Record<string, ReactNode> = {
   plate: <><circle cx="12" cy="12" r="10" fill={C.red} /><circle cx="12" cy="12" r="3" fill={C.white} /></>,
   info: <><circle cx="12" cy="12" r="10" fill={C.blue} /><rect x="11" y="10" width="2" height="7" rx="1" fill={C.white} /><circle cx="12" cy="7" r="1.3" fill={C.white} /></>,
   body: <><rect x="3" y="3" width="18" height="18" rx="4" fill={C.green} /><path d="M7 11a5 5 0 0 1 10 0z" fill={C.white} /><rect x="11.2" y="8" width="1.6" height="3.5" rx="0.8" fill={C.ink} /><rect x="7" y="15" width="10" height="2" rx="1" fill={C.white} /></>,
+  link: <><rect x="3" y="3" width="18" height="18" rx="5" fill={C.blue} /><path d="M10.5 13.5a3 3 0 0 0 4 0l2-2a2.8 2.8 0 0 0-4-4l-.7.7M13.5 10.5a3 3 0 0 0-4 0l-2 2a2.8 2.8 0 0 0 4 4l.7-.7" fill="none" stroke={C.white} strokeWidth="1.8" strokeLinecap="round" /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="3" fill={C.white} stroke={C.steel} strokeWidth="1.5" /><rect x="3" y="5" width="18" height="5" rx="2.5" fill={C.red} /></>,
 }
 

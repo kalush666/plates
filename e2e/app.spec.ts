@@ -761,3 +761,42 @@ test('backup: one tap, a Files-friendly name, and the last-backup status updates
   await nav.getByRole('button', { name: 'Home' }).click()
   await expect(page.getByRole('region', { name: 'Backup' })).toHaveCount(0)
 })
+
+test('deep links: start, rest day and a routine open straight into the action', async ({ page }) => {
+  await page.goto('/#/start')
+  await expect(page.getByLabel('Workout name')).toHaveValue('Workout')
+  expect(await page.evaluate(() => location.hash)).toBe('') // consumed, so a reload does not repeat it
+  // a running workout is not replaced by another link
+  await page.goto('/#/start')
+  await expect(page.getByRole('status')).toContainText('already in progress')
+  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Discard workout' }).click()
+
+  await page.goto('/#/rest-day')
+  await expect(page.getByRole('status')).toContainText('Marked as rest day')
+  await expect(page.getByRole('img', { name: '1 day streak' })).toBeVisible()
+
+  // build a routine, read its link from You > Shortcuts, open it
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await nav.getByRole('button', { name: 'Workouts' }).click()
+  await page.getByRole('button', { name: 'Create routine' }).click()
+  await page.getByLabel('Routine name').fill('Link day')
+  await page.getByRole('button', { name: 'Add exercise' }).click()
+  await page.getByPlaceholder(/search/i).fill('bench press')
+  await page.locator('.sheet .list button', { hasText: /bench press/i, hasNotText: /create/i }).first().click()
+  await expect(page.getByLabel('Sets')).toHaveValue('3')
+  await page.getByRole('button', { name: 'Back to Workouts' }).click()
+  await nav.getByRole('button', { name: 'You' }).click()
+  await page.getByRole('button', { name: 'Shortcuts' }).click()
+  const link = await page.locator('li', { hasText: 'Link day' }).locator('.link-url').innerText()
+  expect(link).toMatch(/\/#\/routine\/.+/)
+  await page.goto(link.replace(/^https?:\/\/[^/]+/, ''))
+  await expect(page.getByLabel('Workout name')).toHaveValue('Link day')
+  await expect(page.getByRole('button', { name: 'Done', exact: true })).toHaveCount(3)
+})
+
+test('deep link to a routine that is gone says so', async ({ page }) => {
+  await page.goto('/#/routine/missing')
+  await expect(page.getByRole('status')).toContainText('no longer exists')
+  await expect(page.getByRole('heading', { name: 'Home', includeHidden: true })).toBeAttached()
+})

@@ -805,3 +805,8 @@ label.row.static.setting {
 .backup-card p { margin: 0; }
 .backup-card .pill { margin: 8px 0 4px; }
 .backup-card.due .t, .backup-card.never .t { color: var(--accent-text); }
+
+/* shortcuts help */
+.link-url { word-break: break-all; font-family: ui-monospace, monospace; }
+.steps { padding-left: 1.25rem; margin: 0.5rem 0; }
+.steps li { margin: 0.5rem 0; }

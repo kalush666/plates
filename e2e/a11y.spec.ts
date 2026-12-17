@@ -73,7 +73,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await tab('Workouts'); await screen(page, 'Workouts (empty)')
     await tab('Progress'); await screen(page, 'Progress (empty)')
     await tab('You'); await screen(page, 'You')
-    for (const n of ['Achievements', 'Streak calendar', 'Weekly recap', 'Body', 'Settings', 'Data', 'Credits']) {
+    for (const n of ['Achievements', 'Streak calendar', 'Weekly recap', 'Body', 'Settings', 'Data', 'Shortcuts', 'Credits']) {
       await page.getByRole('button', { name: n }).click(); await screen(page, n)
       await page.getByRole('button', { name: 'Back to You' }).click()
     }
@@ -153,6 +153,8 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Back to You' }).click()
     await page.getByRole('button', { name: 'Data' }).click(); await expect(page.getByText('Not backed up yet')).toBeVisible(); await screen(page, 'Data (never backed up)')
     await page.getByRole('button', { name: 'Back up now' }).click(); await expect(page.getByText('Last backup today')).toBeVisible(); await screen(page, 'Data (backed up)')
+    await page.getByRole('button', { name: 'Back to You' }).click()
+    await page.getByRole('button', { name: 'Shortcuts' }).click(); await expect(page.locator('.link-url').first()).toBeVisible(); await screen(page, 'Shortcuts (with routines)')
   })
 }
 
@@ -233,7 +235,7 @@ test('320px wide with 200% text: nothing scrolls sideways or is cut off', async 
   await overflow('Workouts with routines')
   await tab('Progress'); await overflow('Progress')
   await tab('You'); await overflow('You')
-  for (const n of ['Streak calendar', 'Weekly recap', 'Body', 'Settings', 'Data', 'Credits']) {
+  for (const n of ['Streak calendar', 'Weekly recap', 'Body', 'Settings', 'Data', 'Shortcuts', 'Credits']) {
     await page.getByRole('button', { name: n }).click(); await overflow(n)
     await page.getByRole('button', { name: 'Back to You' }).click()
   }

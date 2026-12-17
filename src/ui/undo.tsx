@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
-type Offer = (message: string, undo: () => unknown) => void
+type Offer = (message: string, undo?: () => unknown) => void
 const Ctx = createContext<Offer>(() => {})
 export const useUndo = () => useContext(Ctx)
 const ClearCtx = createContext<() => void>(() => {})
@@ -14,7 +14,7 @@ const UNDO_MS = 5000
 
 /** Replaces confirmation dialogs: act immediately, offer a 5 s undo. */
 export function UndoProvider({ children }: { children: ReactNode }) {
-  const [item, setItem] = useState<{ message: string; undo: () => unknown } | null>(null)
+  const [item, setItem] = useState<{ message: string; undo?: () => unknown } | null>(null)
   const timer = useRef<number>(0)
   const offer = useCallback<Offer>((message, undo) => {
     clearTimeout(timer.current)
@@ -32,7 +32,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
         {item && (
           <div className="undo">
             <span>{item.message}</span>
-            <button onClick={async () => { clearTimeout(timer.current); await item.undo(); setItem(null) }}>Undo</button>
+            {item.undo && <button onClick={async () => { clearTimeout(timer.current); await item.undo!(); setItem(null) }}>Undo</button>}
           </div>
         )}
       </div>
