@@ -2,18 +2,31 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { createCustomExercise } from '../db/seed'
 import { db } from '../db/schema'
-import { searchExercises, validateCustomName } from '../domain/exercises'
+import { groupByLetter, recentExercises, searchExercises, validateCustomName } from '../domain/exercises'
 import { EQUIPMENT, MUSCLE_GROUPS } from '../domain/seedExercises'
 import type { ExerciseKind } from '../domain/types'
 
+const equipmentOf = (list: { equipment: string }[]) => [...new Set(list.map((e) => e.equipment))].sort()
 const KINDS: ExerciseKind[] = ['weighted', 'bodyweight', 'assisted']
 
 export function ExercisePicker({ onPick, onClose }: { onPick: (id: string) => void; onClose: () => void }) {
   const [q, setQ] = useState('')
   const [muscle, setMuscle] = useState<string | undefined>()
+  const [equipment, setEquipment] = useState<string | undefined>()
   const [creating, setCreating] = useState(false)
   const all = useLiveQuery(() => db.exercises.toArray(), [], [])
-  const shown = searchExercises(all, q, muscle)
+  const usage = useLiveQuery(async () => (await db.sets.orderBy('completedAt').reverse().limit(200).toArray()).map((s) => s.exerciseId), [], [] as string[])
+  const shown = searchExercises(all, q, muscle, equipment)
+  const browsing = !q.trim() && !muscle && !equipment
+  const recent = browsing ? recentExercises(usage, all, 5) : []
+  const row = (e: (typeof all)[number]) => (
+    <li key={e.id}>
+      <button className="row" onClick={() => onPick(e.id)}>
+        <span>{e.name}{e.isCustom && <span className="muted"> · custom</span>}</span>
+        <span className="muted">{e.muscleGroups[0]}</span>
+      </button>
+    </li>
+  )
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -25,18 +38,22 @@ export function ExercisePicker({ onPick, onClose }: { onPick: (id: string) => vo
             <input className="search" type="search" placeholder="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="chips" role="group" aria-label="Filter by muscle group">
               {[undefined, ...MUSCLE_GROUPS].map((m) => (
-                <button key={m ?? 'all'} className="chip" aria-pressed={m === muscle} onClick={() => setMuscle(m)}>{m ?? 'All'}</button>
+                <button key={m ?? 'all'} className="chip" aria-pressed={m === muscle} onClick={() => setMuscle(m)}>{m ?? 'All muscles'}</button>
+              ))}
+            </div>
+            <div className="chips" role="group" aria-label="Filter by equipment">
+              {[undefined, ...equipmentOf(all)].map((eq) => (
+                <button key={eq ?? 'all'} className="chip" aria-pressed={eq === equipment} onClick={() => setEquipment(eq)}>{eq ?? 'All equipment'}</button>
               ))}
             </div>
             <ul className="list">
-              {shown.map((e) => (
-                <li key={e.id}>
-                  <button className="row" onClick={() => onPick(e.id)}>
-                    <span>{e.name}{e.isCustom && <span className="muted"> · custom</span>}</span>
-                    <span className="muted">{e.muscleGroups[0]}</span>
-                  </button>
-                </li>
-              ))}
+              {recent.length > 0 && <li className="letter" aria-hidden="true">Recent</li>}
+              {recent.map(row)}
+              {browsing
+                ? groupByLetter(shown).map((g) => (
+                  <li key={g.letter} className="group"><div className="letter" aria-hidden="true">{g.letter}</div><ul className="list">{g.items.map(row)}</ul></li>
+                ))
+                : shown.map(row)}
               <li><button className="row" onClick={() => setCreating(true)}>{q.trim() ? `Create “${q.trim()}”` : 'Create custom exercise'}</button></li>
             </ul>
           </>

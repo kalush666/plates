@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { searchExercises, validateCustomName } from './exercises'
+import { groupByLetter, recentExercises, searchExercises, validateCustomName } from './exercises'
+import type { Exercise } from './types'
 import { SEED_EXERCISES, MUSCLE_GROUPS, EQUIPMENT } from './seedExercises'
 
 describe('seed data', () => {
@@ -59,5 +60,19 @@ describe('validateCustomName', () => {
   })
   it('accepts a new name', () => {
     expect(validateCustomName('Zercher squat', SEED_EXERCISES)).toBeNull()
+  })
+})
+
+describe('picker helpers', () => {
+  const mk = (id: string, name: string, equipment = 'barbell'): Exercise => ({ id, name, muscleGroups: ['chest'], equipment, kind: 'weighted', isCustom: false, aliases: [] })
+  const list = [mk('a', 'Bench press'), mk('b', 'Dumbbell fly', 'dumbbell'), mk('c', 'arnold press', 'dumbbell'), mk('d', '3/4 sit-up', 'bodyweight')]
+  it('filters by equipment', () => {
+    expect(searchExercises(list, '', undefined, 'dumbbell').map((e) => e.id)).toEqual(['c', 'b'])
+  })
+  it('recents are distinct, newest first, capped, and skip unknown ids', () => {
+    expect(recentExercises(['b', 'b', 'zz', 'a', 'b', 'c'], list, 2).map((e) => e.id)).toEqual(['b', 'a'])
+  })
+  it('groups by first letter, # last', () => {
+    expect(groupByLetter([...list].sort((x, y) => x.name.localeCompare(y.name))).map((g) => g.letter)).toEqual(['A', 'B', 'D', '#'])
   })
 })

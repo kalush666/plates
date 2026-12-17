@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { doneTime, addSet, adjustRest, draftFromSets, formatClock, restRemainingSec, startRest, stopRest, exerciseOrder, finalize, removeSet, seedFromHistory, startDraft, step, toggleDone, updateSet } from './logger'
+import { formatElapsed, doneTime, addSet, adjustRest, draftFromSets, formatClock, restRemainingSec, startRest, stopRest, exerciseOrder, finalize, removeSet, seedFromHistory, startDraft, step, toggleDone, updateSet } from './logger'
 import type { WorkoutSet } from './types'
 
 const d0 = () => startDraft('w1', 'Push', 1000)
@@ -114,5 +114,13 @@ describe('doneTime', () => {
   })
   it('uses the start time for a workout logged for an earlier day', () => {
     expect(doneTime(startDraft('w', 'x', at(8)), at(10, 20))).toBe(at(8))
+  })
+})
+
+describe('formatElapsed', () => {
+  it('formats h:mm:ss', () => {
+    expect(formatElapsed(12_000)).toBe('0:00:12')
+    expect(formatElapsed(3_725_000)).toBe('1:02:05')
+    expect(formatElapsed(-5)).toBe('0:00:00')
   })
 })

@@ -10,6 +10,7 @@ import type { FinishSummary } from '../domain/game'
 import { db, getSettings } from '../db/schema'
 import { unlockAudio } from './beep'
 import { RestTimer } from './RestTimer'
+import { WorkoutClock } from './WorkoutClock'
 import { ExercisePicker } from './ExercisePicker'
 import { Stepper, type Field } from './Stepper'
 import { useUndo } from './undo'
@@ -24,6 +25,9 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState('')
   const [name, setName] = useState(draft.workout.name)
+  const [notes, setNotes] = useState(draft.workout.notes)
+  // A workout logged for an earlier day has no running clock.
+  const [live] = useState(() => new Date(draft.workout.startedAt).toDateString() === new Date().toDateString())
 
   // Always read the latest draft from the DB so quick taps never overwrite each other with stale state.
   // One read-write transaction per edit, so two quick edits queue instead of overwriting each other.
@@ -83,6 +87,15 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
             const next = e.target.value
             setName(next)
             void mutate((d) => ({ ...d, workout: { ...d.workout, name: next } }))
+          }}
+        />
+        {live && <WorkoutClock startedAt={draft.workout.startedAt} />}
+        <textarea
+          className="notes" aria-label="Workout notes" placeholder="Your workout notes…" rows={2} value={notes}
+          onChange={(e) => {
+            const next = e.target.value
+            setNotes(next)
+            void mutate((d) => ({ ...d, workout: { ...d.workout, notes: next } }))
           }}
         />
         {exerciseOrder(draft).map((exId) => (
