@@ -104,61 +104,61 @@ STATUS: DONE (commit e585533)
 - Effort: M. Risks: `groupId` handling and rest-after-round logic must be re-tested; history and PR attribution after a swap must stay per exercise id; keep XP derivation unchanged.
 
 ## 17. Hebrew UI and right-to-left support
-STATUS: PROPOSED
+STATUS: REJECTED (owner, 2026-12-18: did not like the cycle 2 proposals; do not re-propose)
 - Why: The owner is Hebrew-speaking; a portfolio-grade app that is truly bilingual is a strong statement, and a native-language UI lowers friction every day. Exercise names stay English (library is English) with optional Hebrew display names for the 80 hand-written exercises.
 - Changes: domain: none; a typed string table `ui/i18n/{en,he}.ts` with `t(key, params)` and plural helpers (Hebrew has dual forms; keep to simple singular/plural plus numbers). db: `settings.language` ('auto'|'en'|'he'), optional field, no migration. ui: replace string literals screen by screen (large mechanical diff), `dir="rtl"` on the root, convert physical CSS (`margin-left`, `left`, `text-align`) to logical properties (`margin-inline-start`, `inset-inline`), mirror directional Glyphs (chevron, back), keep numbers, weights and the barbell level bar LTR (`dir="ltr"` islands, `unicode-bidi: isolate`). Add a Hebrew-capable font fallback (Atkinson Hyperlegible has no Hebrew; use a system stack or self-host Heebo/Assistant subset, offline). E2E: run a11y spec in `he` too.
 - Effort: L (split: infrastructure and logical-CSS pass first, then screens). Risks: bundle size from the font (subset it); the weekday strip, charts (uPlot axes) and the week start (Sunday, already right for Israel) need bidi checks; aria-labels that E2E depends on must be keyed by id, not text; needs a native review of translations.
 
 ## 18. Rep ranges and progression targets on routines (and the Previous column)
-STATUS: PROPOSED
+STATUS: REJECTED (owner, 2026-12-18: did not like the cycle 2 proposals; do not re-propose)
 - Why: `repsMin` already exists on routine entries (plan import) but is only partly shown; the owner's plan is written as ranges (3x6-10). Showing "6-10" and a clear "top of range hit on all sets: add weight" cue makes the existing suggestion chip (idea 12, fixed ceiling 10) match the real plan.
 - Changes: domain: `suggestNext` takes the per-exercise `repsMin..targetReps` range instead of the constant 10; `repsRangeLabel`. db: none (optional fields exist); routine editor gets a min and max reps stepper. ui: routine card and workout set header show "6-10" and a muted target on empty set rows; suggestion chip text states the reason ("3 x 10 last time, try 82.5").
 - Effort: S to M. Risks: older routines without `repsMin` must fall back to the single target; keep chip tap-only.
 
 ## 19. Estimated session length and a session timer for the 45-minute target
-STATUS: PROPOSED
+STATUS: REJECTED (owner, 2026-12-18: did not like the cycle 2 proposals; do not re-propose)
 - Why: The owner keeps 45-minute sessions. Showing "about 48 min" on each routine and a quiet progress cue during the workout ("32 min, 6 sets left") helps trim the plan before starting. Strong and Hevy show duration only after the fact.
 - Changes: domain: `estimateDuration(routine, history, restDefaults)` (median time per set from past workouts' set timestamps, plus the per-exercise rest, fallback 40 s work per set); `sessionInsights(log)` for time per exercise and rest actually taken. db: none (timestamps exist on sets). ui: duration chip on routine cards and Home hero card text (no layout change on Home), optional "target minutes" setting that tints the clock when over, a small Finish-summary row "longest rest, avg rest".
 - Effort: M. Risks: older imported workouts have no per-set timestamps; the estimate must degrade gracefully and say "estimate".
 
 ## 20. Light, dark or automatic theme
-STATUS: PROPOSED
+STATUS: REJECTED (owner, 2026-12-18: did not like the cycle 2 proposals; do not re-propose)
 - Why: Both themes already exist and pass the contrast audit, but the choice is not exposed. A setting avoids bright screens at night and matches iOS appearance. Owner rule keeps dark as default; this only adds control, not a redesign.
 - Changes: domain: none. db: `settings.theme` ('dark' default | 'light' | 'auto'). ui: a Select in Settings, applied as `data-theme` on `<html>` before first paint (inline script in `index.html` reading a small localStorage mirror to avoid a flash), update `theme-color` meta on change.
 - Effort: S. Risks: IndexedDB is async, so a localStorage mirror is needed to avoid a flash; iOS standalone does not re-fire `prefers-color-scheme` reliably, so 'auto' should listen to `matchMedia` change events and also re-check on `visibilitychange`.
 
 ## 21. Mesocycle planner with scheduled deload weeks
-STATUS: PROPOSED
+STATUS: REJECTED (owner, 2026-12-18: did not like the cycle 2 proposals; do not re-propose)
 - Why: The owner's plan states "deload every 6-8 weeks by halving sets"; today that lives only in a text note. A lightweight block (e.g. 6 weeks plus 1 deload) shown as "Week 4 of 7" gives long-term structure and a reason to keep the streak. Fitbod and Juggernaut-style apps do this.
 - Changes: domain: `mesocycle {startWeek, length, deloadEvery}` and pure `blockWeek(date)`; `deloadSets(routine)` halves working sets when starting a routine in a deload week (never changes the stored routine); suggestions pause during deload (reuse the stalled-session logic). db: Dexie v7, new optional `settings.block`, backup v7 (optional so old files restore). ui: Settings > Training block, a one-line "Week 4 of 7" under You and in the weekly recap, "Deload week" chip on routine start. Home layout untouched.
 - Effort: M. Risks: must not alter streak or XP rules; the deload week should be skippable without penalty (honour system, like rest days).
 
 ## 22. Gym mode: larger text and one-handed layout
-STATUS: PROPOSED
+STATUS: REJECTED (owner, 2026-12-18: did not like the cycle 2 proposals; do not re-propose)
 - Why: In the gym the phone is propped, sweaty and used with one thumb. A toggle that enlarges the set row (22px numbers, 56px check target), moves Finish and rest controls to the bottom thumb zone and keeps the screen awake is a practical differentiator and fits the owner's wish for an intuitive UI. Owner rule on the compact scale stays for normal mode.
 - Changes: domain: none. db: `settings.gymMode` (optional boolean, no migration). ui: a body class scoped to the workout screen only (`.gym` CSS block overriding row height, font size and bottom action bar), toggle in the workout `More` menu and Settings; wake lock already exists.
 - Effort: M. Risks: 320px width limits (fewer columns visible, Previous may collapse into a tap sheet); must keep the a11y spec green in this mode.
 
 ## 23. Data integrity tools: storage usage, backup verification and restore dry run
-STATUS: PROPOSED
+STATUS: REJECTED (owner, 2026-12-18: did not like the cycle 2 proposals; do not re-propose)
 - Why: All data lives in IndexedDB that iOS can evict. The owner already has backups (idea 13) but cannot tell whether a backup file is good. A "Verify a backup file" check (parse, version, counts, newest workout date compared to the app) and a storage panel (`navigator.storage.estimate()`, `persisted()` result, counts per table) build trust, and are the kind of tooling that reads as portfolio-grade.
 - Changes: domain: `describeBackup(json)` (pure: version, counts, date range, problems) and `diffBackup(json, current)`. db: read-only counts per table. ui: Data screen sections "Storage" and "Verify a backup", showing "Backup has 212 workouts to 17 Dec; app has 214". If `persisted()` is false, a plain-language warning with the Add to Home Screen tip.
 - Effort: S. Risks: `storage.estimate()` numbers are approximate on iOS Safari and may be missing in some versions (show "not available"); never auto-restore.
 
 ## 24. Progress report export: CSV of PRs and a printable PDF summary
-STATUS: PROPOSED
+STATUS: REJECTED (owner, 2026-12-18: did not like the cycle 2 proposals; do not re-propose)
 - Why: To share with a coach or keep a record, the owner needs more than a raw Strong CSV: best sets per exercise, PR history, weekly volume, body weight trend. A print stylesheet (iOS "Save as PDF" via the share sheet) avoids adding a PDF library and works offline. Calendar (.ics) export of the weekly schedule fits the same menu, so the plan shows in the iOS Calendar.
 - Changes: domain: `progressReport(log, range)` returning rows plus `scheduleToIcs(schedule, weeks)` (RFC 5545, weekly `RRULE`, local floating times, no time zone database). db: none. ui: Data > Export report: CSV (via existing `saveTextFile`) and "Print or save as PDF" opening a print-optimised view (`@media print`, light, no chrome); "Add schedule to Calendar" saves a `.ics` file.
 - Effort: M. Risks: iOS standalone PWAs cannot call `window.print()` to a file reliably (test; fallback is opening the report in Safari); `.ics` import on iOS needs the Files or share route and cannot update an existing subscription.
 
 ## 25. Custom plate sizes, "no timer" rest and picker History entry
-STATUS: PROPOSED
+STATUS: REJECTED (owner, 2026-12-18: did not like the cycle 2 proposals; do not re-propose)
 - Why: Three small gaps the loop listed as skipped. Gyms with 1.25 kg, 15 kg or 25 kg plates break the calculator; some exercises (stretches, cardio finishers) need no rest timer at all; and the picker is where the owner chooses a lift, yet idea 1's history sheet is not reachable from it.
 - Changes: domain: plate kit editing already exists per unit in `settings.plateKit`; add add/remove size validation and a per-size pair count. `restSec: 0` (or `null`) meaning "no timer" in `restSecFor` and the Rest sheet ("Off"). ui: Settings plate editor rows, "Off" option in the Rest sheet, a small History icon button on picker rows (opens the lazy `ExerciseHistorySheet`). db: none.
 - Effort: S. Risks: `0` must not be mistaken for "unset" in `restSecFor`; the plate calculator must handle a limited pair count without looping forever.
 
 ## 26. First-run onboarding and sample tour
-STATUS: PROPOSED
+STATUS: REJECTED (owner, 2026-12-18: did not like the cycle 2 proposals; do not re-propose)
 - Why: A new user (or a portfolio reviewer opening the app cold) sees "Level 0, New" and an empty Home. Three short steps (units and bodyweight, weekly goal, Build my plan or Import plan or Skip) get a useful state in under a minute and show off the app. Skippable, shown once.
 - Changes: domain: none. db: `settings.onboarded` (optional flag; existing installs, detected by having workouts or routines, are marked done silently so the owner never sees it). ui: a full-screen sheet reusing `Sheet` and existing Settings and BuildPlan components; a "Try with sample data" option that loads clearly labelled demo workouts through the CSV import path, with one-tap undo.
 - Effort: M. Risks: demo data must never mix into real stats unnoticed (label and undo are required); must not appear on a restored backup.
