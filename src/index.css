@@ -49,7 +49,9 @@
 }
 
 * { box-sizing: border-box; }
-html, body, #root { height: 100%; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+/* Pin the app to the viewport so only .screen scrolls, never the page (iOS rubber-band) */
+#root { position: fixed; inset: 0; }
 body {
   margin: 0;
   background: var(--bg);
@@ -70,12 +72,16 @@ h1 { font-size: 2rem; }
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
   max-width: 560px;
   margin: 0 auto;
 }
 .screen {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: calc(env(safe-area-inset-top) + 1rem) 1rem 1rem;
 }
 .muted { color: var(--muted); }
@@ -702,6 +708,7 @@ label.row.static.setting {
 .plate-draw { display: flex; align-items: center; height: 124px; padding: 0 4px; border-block: 1px solid var(--hair); }
 .plate-draw .bar-end { width: 8px; height: 20px; background: var(--steel); border-radius: 2px 0 0 2px; }
 .plate-draw .plate { width: 18px; margin-right: 3px; border-radius: 4px; border: 1px solid var(--edge); }
+.setting-block input.search { width: 100%; box-sizing: border-box; margin-top: 4px; }
 .plate-draw .plate.small { width: 12px; }
 .plate-draw .bar-sleeve { flex: 1; height: 8px; background: var(--steel); border-radius: 0 4px 4px 0; }
 .plate-text { display: grid; gap: 2px; margin: 8px 0 0; }
