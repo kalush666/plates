@@ -9,7 +9,11 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // Latin woff2 only: every browser that can install the app reads woff2, and the other subsets would bloat the precache.
-      workbox: { globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,webmanifest}', 'assets/*-latin-[0-9]*.woff2'] },
+      workbox: {
+        // Push and notificationclick handlers for the optional lock-screen rest alert (public/push-sw.js).
+        importScripts: ['push-sw.js'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,webmanifest}', 'assets/*-latin-[0-9]*.woff2'],
+      },
       includeAssets: ['icon.svg', 'icon-180.png'],
       manifest: {
         name: 'Plates',

@@ -6,7 +6,8 @@ import { loadGame } from './game'
 import { medalsEarned } from '../domain/quests'
 import { bundledExercises } from './library'
 import { loadQuests } from './quests'
-import { db, getSettings, type PlatesDB } from './schema'
+import type { Settings } from '../domain/types'
+import { DEFAULT_SETTINGS, db, getSettings, type PlatesDB } from './schema'
 
 const ALL = (d: PlatesDB) => [d.exercises, d.workouts, d.sets, d.templates, d.settings, d.unlocks, d.restDays, d.plan, d.body]
 
@@ -15,7 +16,8 @@ export async function readAll(d: PlatesDB = db): Promise<BackupData> {
     d.exercises.toArray(), d.workouts.toArray(), d.sets.toArray(), d.templates.toArray(), d.unlocks.toArray(), d.settings.get('main'),
     d.restDays.toArray(), d.plan.toArray(), d.body.toArray(),
   ])
-  const { id: _id, ...rest } = settings ?? { id: 'main' as const }
+  // The lock-screen alert setup belongs to this device (its push subscription lives in the browser), so it is never backed up.
+  const { id: _id, restPush: _push, ...rest } = settings ?? { id: 'main' as const }
   return { exercises, workouts, sets, templates, unlocks, restDays, plans, body, ...(settings ? { settings: rest as BackupData['settings'] } : {}) }
 }
 
@@ -40,6 +42,7 @@ export async function restoreBackup(data: BackupData, d: PlatesDB = db): Promise
   const bundled = await bundledExercises()
   return d.transaction('rw', ALL(d), async () => {
     const previous = await readAll(d)
+    const keepPush = (await getSettings(d)).restPush // read before the clear: backups never carry it
     await Promise.all(ALL(d).map((t) => t.clear()))
     await d.exercises.bulkPut(data.exercises)
     // Slim files leave the bundled exercises out (old full files carry them): add what is missing, then the user's tweaks.
@@ -56,7 +59,11 @@ export async function restoreBackup(data: BackupData, d: PlatesDB = db): Promise
     await d.restDays.bulkPut(data.restDays ?? [])
     await d.plan.bulkPut(data.plans ?? [])
     await d.body.bulkPut(data.body ?? [])
-    if (data.settings) await d.settings.put({ ...data.settings, id: 'main' })
+    // Keep this device's own lock-screen alert setup: backups never carry it.
+    const { restPush: _theirs, ...incoming } = data.settings ?? {}
+    if (data.settings || keepPush) {
+      await d.settings.put({ ...(data.settings ? incoming : DEFAULT_SETTINGS), ...(keepPush ? { restPush: keepPush } : {}), id: 'main' } as Settings & { id: 'main' })
+    }
     return previous
   })
 }

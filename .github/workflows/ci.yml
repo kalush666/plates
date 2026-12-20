@@ -11,5 +11,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm ci --prefix workers/rest-push
+      - run: npm run typecheck --prefix workers/rest-push
+      - run: npm test --prefix workers/rest-push
       - run: npx playwright install --with-deps webkit
       - run: npm run e2e -- --project=mobile-safari --trace off

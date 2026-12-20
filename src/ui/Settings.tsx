@@ -5,7 +5,9 @@ import { REST_CHOICES } from '../domain/rest'
 import { toDisplay, toKg, type Unit } from '../domain/units'
 import { PLATE_CHOICES, kitFor, togglePlate } from '../domain/plates'
 import { saveSettings } from '../db/schema'
+import { checkWorkerUrl } from '../domain/restPush'
 import { Select } from './Select'
+import { currentSupport, disablePush, enablePush, sendTest, setPushStatus, usePushStatus } from './restPushClient'
 
 /** Number box that keeps its own text while focused, so converting units never rewrites what is being typed. */
 function SettingNumber({ label, value, min, max, step, onValid, onClear }: {
@@ -25,6 +27,54 @@ function SettingNumber({ label, value, min, max, step, onValid, onClear }: {
         else if (!raw && onClear) onClear()
       }}
     />
+  )
+}
+
+/** Optional lock-screen rest alert: a push from the owner's own Worker (workers/rest-push). Off by default; no network until switched on. */
+function RestPushSection({ settings }: { settings: SettingsData }) {
+  const push = settings.restPush
+  const status = usePushStatus()
+  const [text, setText] = useState<string>()
+  const url = text ?? push?.workerUrl ?? ''
+  const on = !!push?.enabled
+  const check = checkWorkerUrl(url)
+  const toggle = () => {
+    if (on) return void disablePush(push?.workerUrl ?? '', true)
+    if (!check.ok) return setPushStatus({ kind: 'error', text: check.reason })
+    void enablePush(check.url)
+  }
+  const sup = currentSupport()
+  return (
+    <>
+      <h2 className="section">Rest alert on lock screen (push)</h2>
+      <ul className="list flat">
+        <li><div className="row static setting-block">
+          <div className="stack">
+            <label className="t" htmlFor="push-url">Worker URL</label>
+            <span className="muted s" id="push-url-help">Your own Worker, https only. Leave empty to keep this off</span>
+            <input id="push-url" className="search" type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              placeholder="https://plates-rest-push.you.workers.dev" aria-describedby="push-url-help" value={url} disabled={on}
+              onChange={(e) => { setText(e.target.value); setPushStatus(null) }}
+              onBlur={() => { if (!on && check.ok) void saveSettings({ restPush: { enabled: false, workerUrl: check.url } }) }} />
+          </div>
+        </div></li>
+        <li><button className="row static setting switch" role="switch" aria-checked={on} onClick={toggle}>
+          <span className="stack"><span className="t">Alert when rest is over</span><span className="muted s">A notification while the phone is locked</span></span>
+          <span className="track" aria-hidden="true"><span className="knob" /></span>
+        </button></li>
+        <li><div className="row static setting">
+          <span className="stack"><span className="t">Test</span><span className="muted s">Sends a notification in 5 seconds</span></span>
+          <button className="pill" disabled={!on} onClick={() => { if (check.ok) void sendTest(check.url) }}>Send test</button>
+        </div></li>
+        <li><div className="row static setting-block">
+          <div className="stack">
+            {sup !== 'ok' && <p className="muted s" role="status">{sup === 'needs-install' ? 'Add Plates to the Home Screen and open it from there to use this.' : 'This browser cannot receive push alerts.'}</p>}
+            <p className={`s${status?.kind === 'error' ? ' error' : ' muted'}`} role="status">{status?.text ?? ''}</p>
+            <p className="muted s"><strong>Set up lock-screen rest alerts.</strong> Needs iOS 16.4 or newer and Plates added to the Home Screen (Share, Add to Home Screen), opened from its icon. Deploy the free Worker from the Cloudflare website (steps in workers/rest-push/README.md), paste its URL above, turn the switch on and allow notifications, then press Send test and lock the phone. Only a push subscription, a delay and a random id are sent; never your workouts. The in-app beep still plays.</p>
+          </div>
+        </div></li>
+      </ul>
+    </>
   )
 }
 
@@ -89,6 +139,8 @@ export function Settings({ settings }: { settings: SettingsData }) {
           </div>
         </div></li>
       </ul>
+
+      <RestPushSection settings={settings} />
     </>
   )
 }

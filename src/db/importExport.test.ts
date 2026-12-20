@@ -70,6 +70,17 @@ describe('backup / restore', () => {
     await restoreBackup(decodeBackup(text), other)
     expect(await readAll(other)).toEqual(snapshot)
   })
+  it('never backs up the lock-screen alert setup, and a restore keeps this device\'s own', async () => {
+    const d = await fresh()
+    await d.settings.put({ id: 'main', unit: 'kg', weeklyGoal: 3, restDefaultSec: 90, restPush: { enabled: true, workerUrl: 'https://w.example.com' } })
+    const text = await exportBackup(d, 5000)
+    expect(text).not.toContain('restPush')
+    expect(text).not.toContain('w.example.com')
+    const other = await fresh()
+    await other.settings.put({ id: 'main', unit: 'kg', weeklyGoal: 3, restDefaultSec: 90, restPush: { enabled: true, workerUrl: 'https://mine.example.com' } })
+    await restoreBackup(decodeBackup(text), other)
+    expect((await other.settings.get('main'))?.restPush).toEqual({ enabled: true, workerUrl: 'https://mine.example.com' })
+  })
   it('the file leaves out the bundled library but keeps custom exercises and what the user changed on a bundled one', async () => {
     const d = await fresh()
     await d.exercises.bulkPut(await bundledExercises())

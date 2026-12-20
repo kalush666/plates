@@ -1,0 +1,21 @@
+# Everything the Worker needs is here: no variables, secrets or dashboard bindings are required.
+name = "plates-rest-push"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Optional settings (uncomment to use):
+# [vars]
+# ALLOWED_ORIGIN = "https://your-plates-site.pages.dev"   # only this origin may call the Worker. Default: any origin.
+# VAPID_SUBJECT = "mailto:you@example.com"                 # contact for push services. Default: the Worker's own URL.
+
+[[durable_objects.bindings]]
+name = "TIMER"
+class_name = "RestTimer"
+
+[[durable_objects.bindings]]
+name = "KEYS"
+class_name = "VapidKeys"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RestTimer", "VapidKeys"]

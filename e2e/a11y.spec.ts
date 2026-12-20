@@ -94,6 +94,12 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('switch', { name: /Log effort/ }).click()
     await expect(page.getByRole('switch', { name: /Log effort/ })).toHaveAttribute('aria-checked', 'true')
     await screen(page, 'Settings (RPE on)')
+    // Lock-screen rest alert section with a field and an error status line
+    await page.getByLabel('Worker URL').fill('http://example.test')
+    await page.getByRole('switch', { name: /Alert when rest is over/ }).click()
+    await expect(page.getByText(/must start with https/)).toBeVisible()
+    await screen(page, 'Settings (rest alert error)')
+    await page.getByLabel('Worker URL').fill('')
 
     // A workout: picker, create form, logging with the rest timer, finish
     await tab('Home')

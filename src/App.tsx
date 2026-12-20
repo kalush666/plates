@@ -12,6 +12,7 @@ import { Icon, type IconName } from './ui/icons'
 import { Workouts } from './ui/Workouts'
 import { Progress } from './ui/Progress'
 import { You } from './ui/You'
+import { RestPushSync } from './ui/RestPushSync'
 import { ClearUndoOnChange, UndoProvider, useUndo } from './ui/undo'
 import { WorkoutScreen } from './ui/WorkoutScreen'
 
@@ -54,6 +55,7 @@ export default function App() {
     <UndoProvider>
       <ClearUndoOnChange on={tab} />
       <DeepLinks />
+      <RestPushSync />
       {summary ? (
         <FinishSummary summary={summary} onClose={() => setSummary(null)} />
       ) : draft ? (

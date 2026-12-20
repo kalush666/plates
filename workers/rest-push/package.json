@@ -1,0 +1,19 @@
+{
+  "name": "plates-rest-push",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Optional Cloudflare Worker that sends an empty Web Push when a Plates rest timer ends.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "dev": "wrangler dev -c wrangler.toml",
+    "deploy": "wrangler deploy -c wrangler.toml"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260101.0",
+    "typescript": "~5.9.0",
+    "vitest": "^3.2.0",
+    "wrangler": "^4.0.0"
+  }
+}

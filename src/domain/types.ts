@@ -76,6 +76,14 @@ export interface Settings {
   recapDismissed?: string
   /** Plate calculator: bar weight and plate sizes per display unit (values in that unit). */
   plateKit?: Partial<Record<'kg' | 'lb', { bar: number; plates: number[] }>>
+  /** Optional lock-screen rest alert through the owner's own push Worker. Absent or `enabled: false` = the app makes no network calls. Never backed up. */
+  restPush?: RestPushSettings
+}
+
+export interface RestPushSettings {
+  enabled: boolean
+  /** https URL of the deployed Worker (docs: workers/rest-push/README.md). */
+  workerUrl: string
 }
 
 /** A day marked as rest. Counts toward the day streak. */
