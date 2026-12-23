@@ -103,7 +103,7 @@ for (const scheme of ['dark', 'light'] as const) {
 
     // A workout: picker, create form, logging with the rest timer, finish
     await tab('Home')
-    await page.getByRole('button', { name: /^Start/ }).first().click() // today's routine card or the generic bar, whichever the weekday shows
+    await page.evaluate(() => { location.hash = '#/start' }) // an empty workout on any weekday (Home shows a routine's Start button on planned days)
     await screen(page, 'Workout (empty)')
     await page.getByRole('button', { name: 'Add exercise' }).click()
     await expect(page.getByRole('dialog', { name: 'Add exercise' })).toBeVisible()
