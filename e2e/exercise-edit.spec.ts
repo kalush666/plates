@@ -75,7 +75,7 @@ test('swap keeps the done set under the old exercise and pre-fills the rest from
   const m = await menu(page, 'Bench press')
   await m.getByRole('button', { name: /^Swap exercise/ }).click()
   const picker = page.getByRole('dialog', { name: 'Swap exercise' })
-  await expect(picker.getByLabel('Muscle')).toHaveValue('chest')
+  await expect(picker.getByLabel('Muscle', { exact: true })).toHaveValue('chest')
   await picker.getByPlaceholder(/search/i).fill('dumbbell bench press')
   await picker.locator('.list button', { hasText: /^Dumbbell bench press/ }).first().click()
   await expect.poll(() => names(page)).toEqual(['Bench press', 'Dumbbell bench press'])
