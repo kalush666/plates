@@ -860,3 +860,11 @@ label.row.static.setting {
 .hist-exnote { margin: 2px 0 6px; }
 .ex-notes-edit { margin-top: 12px; }
 .ex-notes-edit .search { width: 100%; margin: 0 0 8px; }
+
+/* Minimized workout: slim bar above the tabs */
+.session-bar { display: flex; align-items: center; gap: 12px; width: calc(100% - 16px); min-height: 56px; margin: 0 8px 6px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 16px; background: var(--card); color: var(--fg); text-align: left; position: relative; }
+.session-bar .stack { flex: 1; min-width: 0; }
+.session-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-bar .clock { font-size: 1.25rem; }
+.session-grip { position: absolute; top: 5px; left: 50%; width: 32px; height: 4px; margin-left: -16px; border-radius: 2px; background: var(--edge); }
+.topbar .icon-btn.bare { margin-right: 4px; }

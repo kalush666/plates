@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { startDraft } from '../domain/logger'
 import { dayKey } from '../domain/streak'
 import { loadGame } from '../db/game'
-import { saveDraft } from '../db/repo'
+import { beginDraft } from '../db/repo'
 import { db } from '../db/schema'
 import { RecentWorkouts } from './RecentWorkouts'
 import { DayCard } from './DayCard'
@@ -18,7 +18,7 @@ export function Home() {
   const left = game?.streak.remainingThisWeek ?? 0
   const [fromFriday] = useState(() => [5, 6, 0].includes(new Date().getDay()))
   const [cardStarts, setCardStarts] = useState(false)
-  const startEmpty = () => saveDraft(startDraft(crypto.randomUUID(), 'Workout', Date.now()))
+  const startEmpty = () => beginDraft(startDraft(crypto.randomUUID(), 'Workout', Date.now()))
   return (
     <>
       <h1 className="sr-only">Home</h1>

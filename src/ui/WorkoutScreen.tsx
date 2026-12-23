@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Fragment, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import {
   addSet, adjustRest, patchOpenSets, doneTime, exerciseBlocks, exerciseOrder, groupOfExercise, linkWithNext, restAfterSet, splitBefore, finalize, isDone, removeSet, setRpe, setsFor, startRest, stopRest, toggleDone, updateSet,
   type DraftWorkout,
@@ -35,9 +35,10 @@ import { MAX_REPS, MAX_WEIGHT, NumField } from './NumField'
 import { useUndo } from './undo'
 import { useWakeLock } from './wakeLock'
 
-export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFinished: (s: FinishSummary) => void }) {
+export function WorkoutScreen({ draft, onFinished, onMinimize }: { draft: DraftWorkout; onFinished: (s: FinishSummary) => void; onMinimize: () => void }) {
   const offerUndo = useUndo()
   useWakeLock()
+  const swipeY = useRef<number | null>(null)
   const library = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e])), [], new Map<string, Exercise>())
   const prs = useLiveQuery(() => draftPrDetails(draft), [draft], new Map<string, PrDetail[]>())
   const [burst, setBurst] = useState<{ id: string; text: string }>()
@@ -132,7 +133,16 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header
+        className="topbar"
+        onTouchStart={(e) => { swipeY.current = e.touches[0]?.clientY ?? null }}
+        onTouchEnd={(e) => {
+          const y = e.changedTouches[0]?.clientY
+          if (swipeY.current !== null && y !== undefined && y - swipeY.current > 50) onMinimize()
+          swipeY.current = null
+        }}
+      >
+        <button className="icon-btn bare" aria-label="Minimize workout" onClick={onMinimize}><Glyph name="down" /></button>
         {live ? <WorkoutClock startedAt={draft.workout.startedAt} /> : <span className="clock num">Logging</span>}
         <div className="top-actions">
           <button className="icon-btn" aria-label="More" aria-expanded={menu} onClick={() => setMenu(!menu)}><Glyph name="more" /></button>

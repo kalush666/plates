@@ -1,5 +1,5 @@
 import { draftFromRoutine, routineFromSets, routinesFromWorkouts, type Routine } from '../domain/routines'
-import { lastSeed, lastSets, saveDraft } from './repo'
+import { beginDraft, lastSeed, lastSets } from './repo'
 import { db, type PlatesDB } from './schema'
 
 export const listRoutines = (d: PlatesDB = db) => d.templates.toArray().then((r) => r.sort((a, b) => a.name.localeCompare(b.name)))
@@ -37,7 +37,7 @@ export async function createRoutinesFromWorkouts(workoutIds: string[], d: Plates
   })
 }
 
-/** Replace the draft with a workout from the routine. Weights come from each exercise's last session. */
+/** Start a workout from the routine (a running one is reopened, never replaced). Weights come from each exercise's last session. */
 export async function startRoutine(id: string, d: PlatesDB = db): Promise<boolean> {
   const r = await d.templates.get(id)
   if (!r) return false
@@ -48,6 +48,5 @@ export async function startRoutine(id: string, d: PlatesDB = db): Promise<boolea
     if (s) seeds.set(e.exerciseId, s)
     perSet.set(e.exerciseId, await lastSets(e.exerciseId, d))
   }
-  await saveDraft(draftFromRoutine(r, crypto.randomUUID(), Date.now(), () => crypto.randomUUID(), seeds, perSet), d)
-  return true
+  return beginDraft(draftFromRoutine(r, crypto.randomUUID(), Date.now(), () => crypto.randomUUID(), seeds, perSet), d)
 }

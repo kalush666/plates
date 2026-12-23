@@ -4,6 +4,17 @@ import { db, type PlatesDB } from './schema'
 
 export const getDraft = (d: PlatesDB = db) => d.draft.get('current')
 export const saveDraft = (draft: DraftWorkout, d: PlatesDB = db) => d.draft.put({ ...draft, id: 'current' })
+/** Event the App listens to: a start was tapped while a workout is minimized, so bring it back. */
+export const RESUME_EVENT = 'plates:resume-workout'
+/** Start a new draft only if none is running. A running (minimized) workout is never overwritten: it is reopened instead. */
+export async function beginDraft(draft: DraftWorkout, d: PlatesDB = db): Promise<boolean> {
+  if (await d.draft.get('current')) {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(RESUME_EVENT))
+    return false
+  }
+  await saveDraft(draft, d)
+  return true
+}
 export const clearDraft = (d: PlatesDB = db) => d.draft.delete('current')
 
 /** Write workout + sets and clear the draft atomically: all or nothing. */

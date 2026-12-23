@@ -7,7 +7,7 @@ import { routineMuscles } from '../domain/routines'
 import { keyToTime } from '../domain/streak'
 import { toDisplay } from '../domain/units'
 import { db, getSettings } from '../db/schema'
-import { deleteWorkout, restoreWorkout, saveDraft } from '../db/repo'
+import { beginDraft, deleteWorkout, restoreWorkout } from '../db/repo'
 import { listRoutines, startRoutine } from '../db/routines'
 import { setPlan, toggleRestDay } from '../db/schedule'
 import { BodyFigure } from './BodyFigure'
@@ -45,13 +45,13 @@ export function DayCard({ date, today, onStartCard }: { date: string; today: str
 
   const repeat = async (id: string, name: string) => {
     const past = sets.filter((s) => s.workoutId === id)
-    await saveDraft(draftFromSets(crypto.randomUUID(), name, Date.now(), past, () => crypto.randomUUID()))
+    await beginDraft(draftFromSets(crypto.randomUUID(), name, Date.now(), past, () => crypto.randomUUID()))
   }
   const remove = async (id: string) => {
     const removed = await deleteWorkout(id)
     if (removed) offerUndo('Workout deleted', () => restoreWorkout(removed))
   }
-  const logHere = () => saveDraft(startDraft(crypto.randomUUID(), planned?.name ?? 'Workout', keyToTime(date)))
+  const logHere = () => beginDraft(startDraft(crypto.randomUUID(), planned?.name ?? 'Workout', keyToTime(date)))
   const rest = async () => {
     const nowRest = await toggleRestDay(date)
     offerUndo(nowRest ? 'Marked as rest day' : 'Rest day removed', () => toggleRestDay(date))
