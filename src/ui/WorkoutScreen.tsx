@@ -205,7 +205,7 @@ export function WorkoutScreen({ draft, onFinished }: { draft: DraftWorkout; onFi
               />}
             </section>
             {!collapsed && nextId !== undefined && (joined
-              ? <button className="bridge on" aria-label={`Unlink ${nextName} from ${ex?.name ?? 'exercise'}`} onClick={() => void mutate((d) => splitBefore(d, nextId, crypto.randomUUID()))}><Glyph name="unlink" size={18} />Unlink</button>
+              ? <button className="bridge on" aria-label={`Unlink ${nextName} from ${ex?.name ?? 'exercise'}`} onClick={() => void mutate((d) => splitBefore(d, nextId, crypto.randomUUID()))}><Glyph name="unlink" size={18} /><span>Unlink {nextName}</span></button>
               : <button className="bridge" onClick={() => void mutate((d) => linkWithNext(d, exId, crypto.randomUUID()))}><Glyph name="link" size={18} /><span>Superset with {nextName}</span></button>)}
            </Fragment>
           )
